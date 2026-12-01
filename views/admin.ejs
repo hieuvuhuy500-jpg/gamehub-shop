@@ -6,7 +6,15 @@
     <p>Quản lý danh mục, kho tài khoản, đơn hàng và giao dịch nạp tiền.</p>
   </div>
 
-  <div class="stats admin-stats">
+  <nav class="admin-nav" aria-label="Điều hướng khu quản trị">
+    <a href="#admin-overview">Tổng quan</a>
+    <a href="#admin-chat-box">Tin nhắn</a>
+    <a href="#admin-topup-requests">Nạp tiền</a>
+    <a href="#admin-inventory">Kho hàng</a>
+    <a href="#admin-members">Thành viên</a>
+  </nav>
+
+  <div class="stats admin-stats" id="admin-overview">
     <div class="stat"><small>Mặt hàng</small><strong><%= stats.products %></strong></div>
     <div class="stat"><small>Tài khoản còn kho</small><strong><%= stats.inventory %></strong></div>
     <div class="stat"><small>Thành viên</small><strong><%= stats.users %></strong></div>
@@ -32,7 +40,7 @@
     </div>
   </section>
 
-  <section class="panel" style="border:2px solid #f59e0b;">
+  <section class="panel admin-topup-requests" id="admin-topup-requests">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
       <h2 style="margin:0;">Yêu cầu nạp tiền chờ xác nhận (<%= stats.pendingTopupsCount || 0 %>)</h2>
       <strong>Tổng cần xác nhận: <%= money(stats.pendingTopupsAmount || 0) %></strong>
@@ -79,7 +87,7 @@
     <% } %>
   </section>
 
-  <section class="panel">
+  <section class="panel" id="admin-inventory">
     <h2>Danh mục và tồn kho</h2>
     <p class="admin-help">Tồn kho được tính từ số tài khoản đã nhập mã hóa. Danh mục game vẫn được giữ lại sau khi xóa sản phẩm để bạn có thể thêm hàng sau.</p>
     <% if(categories.length){ %>
@@ -192,9 +200,9 @@
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel" id="admin-members">
     <h2>Thành viên</h2>
-    <p class="admin-help">Admin chỉ thấy tên, email và số dư của khách hàng. Mật khẩu được băm một chiều và không được gửi tới trang quản trị. Xóa tài khoản sẽ chặn thành viên đăng nhập; lịch sử đơn hàng và giao dịch nạp tiền vẫn được lưu.</p>
+    <p class="admin-help">Admin chỉ thấy tên, email và số dư của khách hàng. Mật khẩu không được gửi tới trang quản trị. Xóa tài khoản sẽ chặn thành viên đăng nhập; lịch sử đơn hàng và giao dịch nạp tiền vẫn được lưu.</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Tên</th><th>Email</th><th>Số dư</th><th>Thao tác</th></tr></thead>
