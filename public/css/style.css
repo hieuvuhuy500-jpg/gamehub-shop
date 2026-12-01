@@ -16,19 +16,21 @@
 .site-snow {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 1;
   background-image:
     radial-gradient(circle, rgba(255,255,255,.9) 0 1.5px, transparent 2px),
-    radial-gradient(circle, rgba(255,255,255,.65) 0 1px, transparent 1.5px);
-  background-size: 90px 90px, 130px 130px;
-  background-position: 12px 18px, 52px 48px;
-  opacity: .45;
-  animation: site-snow-fall 18s linear infinite;
+    radial-gradient(circle, rgba(255,255,255,.65) 0 1px, transparent 1.5px),
+    radial-gradient(circle, rgba(255,255,255,.4) 0 2px, transparent 2.5px);
+  background-size: 72px 72px, 105px 105px, 150px 150px;
+  background-position: 12px 18px, 52px 48px, 98px 24px;
+  opacity: .68;
+  animation: site-snow-fall 10s linear infinite;
   pointer-events: none;
 }
 
 @keyframes site-snow-fall {
-  to { background-position: 12px 108px, 52px 178px; }
+  0% { background-position: 12px -54px, 52px -72px, 98px -90px; }
+  100% { background-position: 12px 144px, 52px 180px, 98px 210px; }
 }
 
 .christmas-lights {
