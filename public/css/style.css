@@ -2619,3 +2619,331 @@ html[data-theme="dark"] .nav-menu-content {
     height: 40px;
   }
 }
+
+@media (max-width: 620px) {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  .wrap {
+    width: calc(100% - 20px);
+  }
+
+  .top {
+    padding-top: env(safe-area-inset-top, 0);
+  }
+
+  .nav {
+    height: 64px;
+    min-height: 64px;
+    padding: 8px 0;
+  }
+
+  .brand-copy strong {
+    font-size: 15px;
+  }
+
+  .brand-copy small {
+    font-size: 7px;
+  }
+
+  .nav-quick-actions {
+    gap: 4px;
+  }
+
+  .nav-quick-actions > a:not(.btn) {
+    min-height: 40px;
+  }
+
+  .theme-toggle {
+    width: 40px;
+    min-height: 40px;
+  }
+
+  .nav-menu-toggle {
+    width: 40px;
+    height: 40px;
+  }
+
+  .catalog-page {
+    padding-top: 10px;
+  }
+
+  .store-hero {
+    min-height: 230px;
+    margin: 12px 0 14px;
+    padding: 24px 18px;
+    border-radius: 14px;
+  }
+
+  .store-hero-copy {
+    max-width: 78%;
+  }
+
+  .store-hero h1 {
+    margin: 10px 0 8px;
+    font-size: 31px;
+    line-height: 1.08;
+  }
+
+  .store-hero p {
+    max-width: 280px;
+    margin-bottom: 14px;
+    font-size: 11px;
+    line-height: 1.55;
+  }
+
+  .store-hero .btn {
+    min-height: 42px;
+  }
+
+  .home-game-art {
+    width: 44%;
+    right: -12%;
+    padding: 14px 0;
+  }
+
+  .store-notice,
+  .recent-purchases,
+  .store-benefits,
+  .catalog-heading,
+  .catalog-toolbar,
+  .leaderboard-preview.panel,
+  footer {
+    margin-bottom: 12px;
+  }
+
+  .store-notice {
+    border-radius: 10px;
+  }
+
+  .catalog-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .catalog-heading h2,
+  .page-title h1 {
+    font-size: 21px;
+  }
+
+  .catalog-search-wrap {
+    flex: 1 1 auto;
+  }
+
+  .catalog-search {
+    width: 100%;
+  }
+
+  .catalog-search input {
+    width: 100%;
+  }
+
+  .catalog-search .btn {
+    min-height: 42px;
+  }
+
+  .game-category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .game-category-card,
+  .game-category-image {
+    min-height: 110px;
+    height: 110px;
+  }
+
+  .game-category-copy {
+    min-height: 76px;
+    padding: 10px;
+  }
+
+  .catalog-count {
+    width: 100%;
+  }
+
+  .products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .product-card {
+    border-radius: 14px;
+  }
+
+  .product-img {
+    height: 135px;
+  }
+
+  .product-info {
+    padding: 10px;
+  }
+
+  .product-info h3 {
+    min-height: 34px;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .product-info p {
+    min-height: 43px;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  .product-meta {
+    align-items: flex-start;
+  }
+
+  .product-bottom {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .product-price strong {
+    font-size: 13px;
+  }
+
+  .product-bottom .btn {
+    width: 100%;
+    min-height: 40px;
+  }
+
+  .detail {
+    gap: 8px;
+  }
+
+  .detail-img img {
+    height: 210px;
+  }
+
+  .detail-info {
+    padding: 8px;
+  }
+
+  .detail-info h1 {
+    font-size: 21px;
+  }
+
+  .price-big {
+    margin: 16px 0;
+    font-size: 23px;
+  }
+
+  .auth-wrap {
+    padding: 20px 0;
+  }
+
+  .auth-card {
+    min-height: 0;
+  }
+
+  .auth-form,
+  .auth-side {
+    padding: 22px 18px;
+  }
+
+  .auth-side h1 {
+    font-size: 26px;
+  }
+
+  .auth-form input,
+  .auth-form select,
+  .admin-form input,
+  .admin-form select,
+  .narrow input,
+  .narrow select {
+    min-height: 46px;
+  }
+
+  .admin-form {
+    grid-template-columns: 1fr;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat strong {
+    font-size: 17px;
+  }
+
+  .table-wrap {
+    margin-right: -2px;
+  }
+
+  .foot {
+    display: grid;
+    gap: 16px;
+  }
+
+  .copyright {
+    margin-bottom: env(safe-area-inset-bottom, 0);
+  }
+
+  .ai-chat-widget {
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0));
+  }
+
+  .ai-launcher {
+    width: 48px;
+    min-height: 48px;
+    padding: 0;
+  }
+
+  .ai-launcher span {
+    font-size: 18px;
+  }
+
+  .ai-launcher {
+    font-size: 0;
+  }
+
+  .ai-panel {
+    width: calc(100vw - 20px);
+    height: min(520px, calc(100vh - 92px - env(safe-area-inset-top, 0)));
+  }
+}
+
+@media (max-width: 380px) {
+  .wrap {
+    width: calc(100% - 16px);
+  }
+
+  .nav-quick-actions > a:not(.btn) {
+    display: none;
+  }
+
+  .store-hero-copy {
+    max-width: 86%;
+  }
+
+  .store-hero h1 {
+    font-size: 28px;
+  }
+
+  .product-img {
+    height: 118px;
+  }
+
+  .product-info {
+    padding: 8px;
+  }
+
+  .product-info h3 {
+    font-size: 11px;
+  }
+
+  .product-meta small,
+  .product-meta > span {
+    font-size: 8px;
+  }
+}
