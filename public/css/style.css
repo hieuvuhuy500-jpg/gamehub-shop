@@ -2919,7 +2919,19 @@ html[data-theme="dark"] .nav-menu-content {
   }
 
   .nav-quick-actions > a:not(.btn) {
-    display: none;
+    display: inline-flex;
+    max-width: 82px;
+    min-height: 40px;
+    justify-content: center;
+    overflow: hidden;
+    padding: 7px 8px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nav-quick-actions .btn-red {
+    min-height: 40px;
+    padding: 7px 8px;
   }
 
   .store-hero-copy {
