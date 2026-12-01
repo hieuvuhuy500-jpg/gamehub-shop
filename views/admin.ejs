@@ -6,15 +6,16 @@
     <p>Quản lý danh mục, kho tài khoản, đơn hàng và giao dịch nạp tiền.</p>
   </div>
 
-  <nav class="admin-nav" aria-label="Điều hướng khu quản trị">
-    <a href="#admin-overview">Tổng quan</a>
-    <a href="#admin-chat-box">Tin nhắn</a>
-    <a href="#admin-topup-requests">Nạp tiền</a>
-    <a href="#admin-inventory">Kho hàng</a>
-    <a href="#admin-members">Thành viên</a>
+  <nav class="admin-nav" aria-label="Điều hướng khu quản trị" role="tablist">
+    <button type="button" role="tab" aria-selected="true" data-admin-tab="overview">Tổng quan</button>
+    <button type="button" role="tab" aria-selected="false" data-admin-tab="chat">Tin nhắn</button>
+    <button type="button" role="tab" aria-selected="false" data-admin-tab="topups">Nạp tiền</button>
+    <button type="button" role="tab" aria-selected="false" data-admin-tab="inventory">Kho hàng</button>
+    <button type="button" role="tab" aria-selected="false" data-admin-tab="orders">Đơn hàng</button>
+    <button type="button" role="tab" aria-selected="false" data-admin-tab="members">Thành viên</button>
   </nav>
 
-  <div class="stats admin-stats" id="admin-overview">
+  <div class="stats admin-stats admin-tab-panel" data-admin-panel="overview" id="admin-overview">
     <div class="stat"><small>Mặt hàng</small><strong><%= stats.products %></strong></div>
     <div class="stat"><small>Tài khoản còn kho</small><strong><%= stats.inventory %></strong></div>
     <div class="stat"><small>Thành viên</small><strong><%= stats.users %></strong></div>
@@ -22,7 +23,7 @@
     <div class="stat"><small>Doanh thu</small><strong><%= money(stats.revenue) %></strong></div>
   </div>
 
-  <section class="panel" id="admin-chat-box">
+  <section class="panel admin-tab-panel" data-admin-panel="chat" id="admin-chat-box">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
       <h2 style="margin:0;">Tin nhắn người mua</h2>
       <span class="pill green">Trực tiếp</span>
@@ -40,7 +41,7 @@
     </div>
   </section>
 
-  <section class="panel admin-topup-requests" id="admin-topup-requests">
+  <section class="panel admin-topup-requests admin-tab-panel" data-admin-panel="topups" id="admin-topup-requests">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
       <h2 style="margin:0;">Yêu cầu nạp tiền chờ xác nhận (<%= stats.pendingTopupsCount || 0 %>)</h2>
       <strong>Tổng cần xác nhận: <%= money(stats.pendingTopupsAmount || 0) %></strong>
@@ -87,7 +88,7 @@
     <% } %>
   </section>
 
-  <section class="panel" id="admin-inventory">
+  <section class="panel admin-tab-panel" data-admin-panel="inventory" id="admin-inventory">
     <h2>Danh mục và tồn kho</h2>
     <p class="admin-help">Tồn kho được tính từ số tài khoản đã nhập mã hóa. Danh mục game vẫn được giữ lại sau khi xóa sản phẩm để bạn có thể thêm hàng sau.</p>
     <% if(categories.length){ %>
@@ -100,7 +101,7 @@
     <% }else{ %><p class="empty">Chưa có danh mục có hàng.</p><% } %>
   </section>
 
-  <section class="panel">
+  <section class="panel admin-tab-panel" data-admin-panel="inventory">
     <h2>Thêm sản phẩm</h2>
     <p class="admin-help">Nhập mỗi tài khoản theo dòng <code>tên đăng nhập|mật khẩu</code>. Nếu cùng tên sản phẩm và danh mục đã có, tài khoản mới sẽ được cộng vào kho hiện tại; kho và thông tin cũ được giữ nguyên. Sản phẩm khác tên sẽ được tạo riêng. Dữ liệu được mã hóa trước khi lưu và chỉ giao cho khách sau khi mua.</p>
     <form class="admin-form" method="post" action="/admin/san-pham">
@@ -123,7 +124,7 @@
     </form>
   </section>
 
-  <section class="panel">
+  <section class="panel admin-tab-panel" data-admin-panel="inventory">
     <h2>Quản lý sản phẩm<% if(selectedGame){ %> · <%= selectedGame %><% } %></h2>
     <p class="admin-help"><%= selectedGame?`Đang hiển thị sản phẩm thuộc danh mục ${selectedGame}.`:"Chọn một game ở trên để lọc sản phẩm cần quản lý." %></p>
     <div class="table-wrap">
@@ -165,7 +166,7 @@
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel admin-tab-panel" data-admin-panel="topups">
     <h2>Giao dịch nạp tiền</h2>
     <p class="admin-help">Số dư chỉ được cộng sau khi VNPay IPN hoặc SePay webhook xác thực giao dịch, số tiền khớp và mã giao dịch chưa xử lý. Không xác nhận giao dịch thủ công.</p>
     <div class="table-wrap">
@@ -187,7 +188,7 @@
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel admin-tab-panel" data-admin-panel="orders">
     <h2>Đơn hàng</h2>
     <div class="table-wrap">
       <table>
@@ -200,7 +201,7 @@
     </div>
   </section>
 
-  <section class="panel" id="admin-members">
+  <section class="panel admin-tab-panel" data-admin-panel="members" id="admin-members">
     <h2>Thành viên</h2>
     <p class="admin-help">Admin chỉ thấy tên, email và số dư của khách hàng. Mật khẩu không được gửi tới trang quản trị. Xóa tài khoản sẽ chặn thành viên đăng nhập; lịch sử đơn hàng và giao dịch nạp tiền vẫn được lưu.</p>
     <div class="table-wrap">
@@ -230,6 +231,44 @@
     </div>
   </section>
 </main>
+
+<script>
+  (() => {
+    const tabs = Array.from(document.querySelectorAll("[data-admin-tab]"));
+    const panels = Array.from(document.querySelectorAll("[data-admin-panel]"));
+    if (!tabs.length || !panels.length) return;
+
+    const activateTab = tabName => {
+      tabs.forEach(tab => {
+        const active = tab.dataset.adminTab === tabName;
+        tab.setAttribute("aria-selected", String(active));
+        tab.tabIndex = active ? 0 : -1;
+      });
+      panels.forEach(panel => {
+        panel.hidden = panel.dataset.adminPanel !== tabName;
+      });
+      history.replaceState(null, "", `#${tabName}`);
+    };
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => activateTab(tab.dataset.adminTab));
+      tab.addEventListener("keydown", event => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        let nextIndex = index;
+        if (event.key === "ArrowLeft") nextIndex = (index - 1 + tabs.length) % tabs.length;
+        if (event.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+        if (event.key === "Home") nextIndex = 0;
+        if (event.key === "End") nextIndex = tabs.length - 1;
+        tabs[nextIndex].focus();
+        activateTab(tabs[nextIndex].dataset.adminTab);
+      });
+    });
+
+    const hashTab = location.hash.slice(1);
+    activateTab(tabs.some(tab => tab.dataset.adminTab === hashTab) ? hashTab : "overview");
+  })();
+</script>
 
 <script>
   (() => {
