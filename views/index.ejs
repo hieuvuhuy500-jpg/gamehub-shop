@@ -37,6 +37,19 @@
     </div>
   </section>
 
+  <% if(recentPurchases.length){ %>
+  <section class="recent-purchases" aria-label="Giao dịch gần đây">
+    <div class="recent-purchases-title"><span aria-hidden="true">●</span><strong>Giao dịch mới nhất</strong></div>
+    <div class="recent-purchases-track">
+      <div class="recent-purchases-row">
+        <% [...recentPurchases, ...recentPurchases].forEach(purchase=>{ %>
+          <span><strong><%= purchase.name %></strong> mua <b><%= purchase.productName %></b> <em><%= money(purchase.price) %></em></span>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+  <% } %>
+
   <section class="store-benefits" aria-label="Thông tin dịch vụ">
     <div><span aria-hidden="true">⚙️</span><div><b>Thông tin sản phẩm</b><small>Mô tả và giá rõ ràng</small></div></div>
     <div><span aria-hidden="true">🛒</span><div><b>Đơn hàng tự động</b><small>Thông tin đơn hàng trong tài khoản</small></div></div>
