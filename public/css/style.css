@@ -84,6 +84,39 @@
   70%, 100% { opacity: 1; transform: scale(1); }
 }
 
+.click-snow-burst {
+  position: fixed;
+  z-index: 999;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.click-snow-burst span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #fff;
+  font-size: var(--snow-size);
+  line-height: 1;
+  text-shadow: 0 1px 3px rgba(22, 101, 52, .55), 0 0 5px rgba(255, 255, 255, .9);
+  animation: click-snow-fall .85s cubic-bezier(.18, .72, .35, 1) var(--snow-delay) both;
+}
+
+@keyframes click-snow-fall {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.45) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--snow-x)), calc(-50% + var(--snow-y))) scale(1) rotate(180deg);
+  }
+}
+
 .product-card {
   border-top-color: rgba(52, 211, 153, .38);
 }

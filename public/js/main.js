@@ -1,5 +1,38 @@
 document.querySelectorAll('form:not(#ai-form)').forEach(form=>{form.addEventListener('submit',()=>{const b=form.querySelector('button[type="submit"],button:not([type])');if(b&& !form.hasAttribute('onsubmit')){b.dataset.old=b.textContent;b.textContent='Đang xử lý...';}})});
 
+if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const christmasSnowIcons = ["❄", "❅", "❆", "•"];
+
+  const createClickSnow = (x, y) => {
+    const burst = document.createElement("div");
+    burst.className = "click-snow-burst";
+    burst.style.left = `${x}px`;
+    burst.style.top = `${y}px`;
+
+    for (let index = 0; index < 12; index++) {
+      const flake = document.createElement("span");
+      flake.textContent = christmasSnowIcons[index % christmasSnowIcons.length];
+      const angle = (Math.PI * 2 * index) / 12 + (Math.random() * 0.18);
+      const distance = 18 + Math.random() * 28;
+      flake.style.setProperty("--snow-x", `${Math.cos(angle) * distance}px`);
+      flake.style.setProperty("--snow-y", `${Math.sin(angle) * distance + 20}px`);
+      flake.style.setProperty("--snow-delay", `${Math.random() * 80}ms`);
+      flake.style.setProperty("--snow-size", `${8 + Math.random() * 7}px`);
+      burst.append(flake);
+    }
+
+    document.body.append(burst);
+    window.setTimeout(() => burst.remove(), 950);
+  };
+
+  document.addEventListener("pointerdown", event => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const clickable = event.target.closest("a, button, input[type='submit'], summary, [role='tab']");
+    if (!clickable) return;
+    createClickSnow(event.clientX, event.clientY);
+  });
+}
+
 const navMenu = document.querySelector(".nav-menu");
 if (navMenu) {
   const navMenuToggle = navMenu.querySelector("summary");
