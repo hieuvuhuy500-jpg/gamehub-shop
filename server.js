@@ -9,6 +9,7 @@ const { isSameOriginRequest } = require("./lib/csrf");
 const { decryptAccount, encryptAccount, parseAccountEntries } = require("./lib/delivery");
 const { appendAccounts, findMatchingProduct } = require("./lib/inventory");
 const FileSessionStore = require("./lib/session-store");
+const { CloudSessionStore } = FileSessionStore;
 const {
   createSepayQrUrl,
   loadSepayConfig,
@@ -159,12 +160,22 @@ app.use(express.json({
   }
 }));
 app.use(express.static(path.join(__dirname, "public")));
+const cloudSessionUrl = String(process.env.UPSTASH_REDIS_REST_URL || "").trim();
+const cloudSessionToken = String(process.env.UPSTASH_REDIS_REST_TOKEN || "").trim();
+const sessionStore = cloudSessionUrl && cloudSessionToken
+  ? new CloudSessionStore({
+      url: cloudSessionUrl,
+      token: cloudSessionToken,
+      secret: sessionSecret,
+      ttlMs: SESSION_TTL_MS
+    })
+  : new FileSessionStore({
+      directory: path.join(DATA_DIR, "sessions"),
+      ttlMs: SESSION_TTL_MS,
+      secret: sessionSecret
+    });
 app.use(session({
-  store: new FileSessionStore({
-    directory: path.join(DATA_DIR, "sessions"),
-    ttlMs: SESSION_TTL_MS,
-    secret: sessionSecret
-  }),
+  store: sessionStore,
   secret: sessionSecret,
   resave: false,
   saveUninitialized: false,

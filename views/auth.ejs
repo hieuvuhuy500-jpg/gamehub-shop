@@ -6,22 +6,22 @@
       <h1><%= mode==="login"?"ĐĂNG NHẬP":"TẠO TÀI KHOẢN" %><br><em>ĐỂ MUA SẮM.</em></h1>
       <p><%= mode==="login"?"Đăng nhập để tìm và mua tài khoản game giá rẻ.":"Tạo tài khoản để tìm kiếm và mua tài khoản game giá rẻ." %></p>
     </div>
-    <form class="auth-form" method="post" action="<%= mode==='login'?'/dang-nhap':'/dang-ky' %>">
+    <form class="auth-form" method="post" action="<%= mode==='login'?'/dang-nhap':'/dang-ky' %>" autocomplete="on">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <span class="eyebrow red">GTN ACCOUNT</span>
       <h2><%= mode==="login"?"Đăng nhập":"Tạo tài khoản" %></h2>
       <% if(mode==="register"){ %>
         <label for="auth-name">Họ và tên
-          <input id="auth-name" name="name" required placeholder="Nguyễn Văn A">
+          <input id="auth-name" name="name" type="text" autocomplete="name" required placeholder="Nguyễn Văn A">
         </label>
       <% } %>
       <label for="auth-email">Email
-        <input id="auth-email" name="email" type="email" required placeholder="you@example.com">
+        <input id="auth-email" name="email" type="email" autocomplete="<%= mode==='login'?'username':'email' %>" required placeholder="you@example.com">
       </label>
       <div class="auth-password-field">
         <label for="auth-password">Mật khẩu</label>
         <div class="password-input-wrap">
-          <input id="auth-password" name="password" type="password" minlength="8" required placeholder="Tối thiểu 8 ký tự">
+          <input id="auth-password" name="password" type="password" autocomplete="<%= mode==='login'?'current-password':'new-password' %>" minlength="8" required placeholder="Tối thiểu 8 ký tự">
           <button class="password-toggle" type="button" aria-controls="auth-password" aria-pressed="false" aria-label="Hiện mật khẩu" data-password-toggle>
             <svg class="password-toggle-icon" data-password-icon="show" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path>
