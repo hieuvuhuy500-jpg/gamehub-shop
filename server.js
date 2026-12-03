@@ -305,50 +305,28 @@ const renderCatalog = (req, res, routeGame = "") => {
     ...service,
     name: service.name,
     label: service.name,
+    productCount: publicProducts.filter(product =>
+      product.stock > 0 && normalizeGameName(product.game) === normalizeGameName(service.name)
+    ).length,
     selected: normalizeGameName(game) === normalizeGameName(service.name),
     href: `/${service.slug}${q ? `?q=${encodeURIComponent(q)}` : ""}`
   }));
 
-  const gameIcon = categories.find(category => category.selected)?.icon || "";
-  const gameDescription = categories.find(category => category.selected)?.description || "Sản phẩm và dịch vụ game";
   let products = publicProducts.filter(p => p.stock > 0);
   if (q) products = products.filter(p => (p.name + " " + p.game + " " + p.description).toLowerCase().includes(q.toLowerCase()));
   if (game) products = products.filter(p => normalizeGameName(p.game) === normalizeGameName(game));
-  const recentPurchases = db.orders
-    .filter(order => order.status === "completed")
-    .slice()
-    .reverse()
-    .slice(0, 8)
-    .map(order => {
-      const buyer = db.users.find(user => user.id === order.userId);
-      const rawName = buyer?.name || "Khách hàng";
-      const safeName = rawName.length > 3
-        ? `${rawName.slice(0, 3)}***`
-        : "***";
-      return {
-        name: safeName,
-        productName: order.productName,
-        price: order.price,
-        createdAt: order.createdAt
-      };
-    });
 
   res.render("index", {
     products,
     categories,
     q,
     game,
-    gameIcon,
-    gameDescription,
     catalogTitle: game ? `${game} - Dịch vụ game` : "Cửa hàng dịch vụ game",
     catalogAction: game
       ? categories.find(category => category.selected)?.href.split("?")[0] || `/game/${encodeURIComponent(game)}`
       : "/",
     allCategoryHref: q ? `/?q=${encodeURIComponent(q)}` : "/",
-    topUsers: getLeaderboard(db, 3),
-    recentPurchases,
-    paymentReady: Boolean(vnpayConfig),
-    bankReady: Boolean(sepayConfig)
+    storePage: true
   });
 };
 

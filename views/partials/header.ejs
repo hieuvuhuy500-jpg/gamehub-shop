@@ -1,12 +1,15 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-store-page="<%= typeof storePage!=="undefined"&&storePage?"true":"false" %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= typeof title!=="undefined"?title+" | GTN GAMING SHOP":"GTN GAMING SHOP" %></title>
   <script>
     try {
-      if (localStorage.getItem("gamehub-theme") === "dark") {
+      const savedTheme = localStorage.getItem("gamehub-theme");
+      if (savedTheme === "dark" || savedTheme === "light") {
+        document.documentElement.dataset.theme = savedTheme;
+      } else if (document.documentElement.dataset.storePage === "true") {
         document.documentElement.dataset.theme = "dark";
       }
     } catch (error) {
@@ -15,7 +18,7 @@
   </script>
   <link rel="stylesheet" href="/css/style.css">
 </head>
-<body>
+<body class="<%= typeof storePage!=="undefined"&&storePage?"store-page":"" %>">
 <div class="animated-site-background" aria-hidden="true"></div>
 <div class="site-snow" aria-hidden="true"></div>
 <div class="christmas-lights" aria-hidden="true">
@@ -26,6 +29,11 @@
     <a class="brand" href="/" aria-label="GTN Gaming Shop - Trang chủ">
       <span class="brand-copy"><strong>GTN</strong><small>GAMING SHOP</small></span>
     </a>
+    <% if(typeof storePage!=="undefined"&&storePage){ %>
+    <a class="store-search-shortcut" href="#catalog-search-input" aria-label="Tìm sản phẩm">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+    </a>
+    <% } %>
     <% if(!user||user.role!=="admin"){ %>
     <div class="nav-quick-actions">
       <button class="btn btn-outline theme-toggle" id="theme-toggle" type="button" aria-label="Chuyển sang giao diện tối" aria-pressed="false" title="Chuyển sang giao diện tối">
@@ -53,7 +61,7 @@
             <a href="/topup">Nạp Game</a>
             <a href="/boosting">Cày Thuê</a>
             <a href="/bang-xep-hang">Xếp hạng</a>
-            <% if(!user){ %><a href="/nap-tien">Nạp tiền</a><% } %>
+            <% if(!user){ %><a href="/nap-tien">Nạp tiền</a><a href="/dang-ky">Tạo tài khoản</a><% } %>
           <% } %>
         </nav>
         <% if(user&&user.role==="admin"){ %>

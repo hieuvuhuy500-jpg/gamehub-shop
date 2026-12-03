@@ -1,146 +1,83 @@
-<%- include("partials/header",{title:catalogTitle}) %>
-<main class="wrap catalog-page">
-  <% if(game){ %>
-  <section class="store-hero game-store-hero service-store-hero">
-    <div class="store-hero-copy">
-      <span class="eyebrow red">DANH MỤC DỊCH VỤ</span>
-      <h1><%= game %></h1>
-      <p><%= gameDescription %>. Khám phá các sản phẩm đang có trong danh mục.</p>
-      <a class="btn btn-red" href="#products">Khám phá ngay <span aria-hidden="true">→</span></a>
-    </div>
-    <div class="store-hero-art service-store-hero-art" aria-hidden="true"><span><%= gameIcon %></span></div>
-  </section>
-  <% }else{ %>
-  <section class="store-hero">
-    <div class="store-hero-copy">
-      <span class="eyebrow red">GTN GAMING SHOP · DỊCH VỤ GAME</span>
-      <h1>Dịch vụ game<br><em>trọn gói</em></h1>
-      <p>Mua Giftcard, nạp game và chọn dịch vụ cày thuê ngay tại một nơi.</p>
-      <a class="btn btn-red" href="#game-categories">Khám phá dịch vụ <span aria-hidden="true">→</span></a>
-    </div>
-    <div class="store-hero-art service-home-art" aria-hidden="true">
-      <% categories.slice(0,3).forEach(category=>{ %>
-        <div class="service-home-tile service-home-tile-<%= category.slug || 'other' %>">
-          <span><%= category.icon || "🎮" %></span><strong><%= category.name %></strong>
-        </div>
-      <% }) %>
-    </div>
-  </section>
-  <% } %>
+<%- include("partials/header",{title:catalogTitle,storePage:true}) %>
+<main class="wrap catalog-page storefront">
+  <% const activeCategory = categories.find(category => category.selected); %>
 
-  <section class="store-notice" aria-label="Thông tin cửa hàng">
-    <span class="store-notice-icon" aria-hidden="true">i</span>
+  <nav class="store-breadcrumb" aria-label="Điều hướng">
+    <a href="/">Cửa hàng</a>
+    <% if(game){ %><span aria-hidden="true">›</span><span aria-current="page"><%= game %></span><% } %>
+  </nav>
+
+  <section class="store-heading">
     <div>
-      <strong>Thông tin sản phẩm minh bạch</strong>
-      <p>Thông tin và giá sản phẩm được hiển thị rõ ràng trước khi đặt mua.</p>
+      <span class="store-eyebrow">GTN GAMING SHOP</span>
+      <h1><%= game ? `Khám phá ${game}` : "Khám phá cửa hàng" %></h1>
+      <p><%= game ? activeCategory?.description || "Sản phẩm và dịch vụ game" : "Chọn danh mục hoặc tìm sản phẩm bạn đang cần." %></p>
     </div>
+    <% if(activeCategory){ %><span class="store-heading-icon" aria-hidden="true"><%= activeCategory.icon %></span><% } %>
   </section>
 
-  <% if(recentPurchases.length){ %>
-  <section class="recent-purchases" aria-label="Giao dịch gần đây">
-    <div class="recent-purchases-title"><span aria-hidden="true">●</span><strong>Giao dịch mới nhất</strong></div>
-    <div class="recent-purchases-track">
-      <div class="recent-purchases-row">
-        <% [...recentPurchases, ...recentPurchases].forEach(purchase=>{ %>
-          <span><strong><%= purchase.name %></strong> mua <b><%= purchase.productName %></b> <em><%= money(purchase.price) %></em></span>
-        <% }) %>
+  <section class="store-categories" aria-labelledby="store-categories-title">
+    <div class="store-section-heading">
+      <div>
+        <span class="store-eyebrow">DANH MỤC</span>
+        <h2 id="store-categories-title">Chọn dịch vụ</h2>
       </div>
     </div>
-  </section>
-  <% } %>
-
-  <section class="store-benefits" aria-label="Thông tin dịch vụ">
-    <div><span aria-hidden="true">⚙️</span><div><b>Thông tin sản phẩm</b><small>Mô tả và giá rõ ràng</small></div></div>
-    <div><span aria-hidden="true">🛒</span><div><b>Đơn hàng tự động</b><small>Thông tin đơn hàng trong tài khoản</small></div></div>
-    <div><span aria-hidden="true">💳</span><div><b>Nạp ví</b><small><%= paymentReady&&bankReady?"VNPay và chuyển khoản ngân hàng":paymentReady?"Thanh toán qua VNPay":bankReady?"Chuyển khoản qua SePay":"Phương thức thanh toán đang chờ cấu hình" %></small></div></div>
-  </section>
-
-  <section id="<%= game?'products':'catalog-heading' %>" class="catalog-heading">
-    <div>
-      <span class="eyebrow red">GIAN HÀNG GTN</span>
-      <h2><%= game?game:`Chọn dịch vụ bạn cần` %></h2>
-      <p><%= game?`Sản phẩm thuộc danh mục ${game}.`:"Giftcard, nạp game và cày thuê được phân loại riêng để bạn dễ lựa chọn." %></p>
-    </div>
-    <% if(game){ %>
-    <div class="catalog-search-wrap">
-      <form class="search catalog-search" action="<%= catalogAction %>" method="get" role="search">
-        <input id="catalog-search-input" name="q" value="<%= q %>" placeholder="Tìm sản phẩm..." aria-label="Tìm sản phẩm" autocomplete="off" aria-autocomplete="list" aria-controls="product-search-results" aria-expanded="false">
-        <button class="btn btn-red" type="submit">Tìm kiếm</button>
-      </form>
-      <div class="search-suggestions" id="product-search-results" role="listbox" aria-label="Kết quả tìm kiếm" hidden></div>
-    </div>
-    <% } %>
-  </section>
-
-  <div class="catalog-toolbar">
-    <% if(game){ %>
-    <a class="btn btn-outline" href="<%= allCategoryHref %>#game-categories">← Tất cả dịch vụ</a>
-    <% }else{ %>
-    <div class="game-category-heading">
-      <strong>Danh mục dịch vụ</strong>
-      <small>Chọn dịch vụ để xem các sản phẩm tương ứng.</small>
-    </div>
-    <nav class="game-category-grid service-category-grid" id="game-categories" aria-label="Danh mục dịch vụ">
+    <nav class="store-category-list" aria-label="Danh mục dịch vụ">
       <% categories.forEach(category=>{ %>
-        <a class="game-category-card service-category-card <%= category.selected?'active':'' %>" href="<%= category.href %>" <%= category.selected?'aria-current="page"':'' %>>
-          <span class="service-category-icon" aria-hidden="true"><%= category.icon || "🎮" %></span>
-          <div class="game-category-copy">
-            <span class="game-category-label">Dịch vụ</span>
+        <a class="store-category-link <%= category.selected?'active':'' %>" href="<%= category.href %>" <%= category.selected?'aria-current="page"':'' %>>
+          <span class="store-category-icon" aria-hidden="true"><%= category.icon %></span>
+          <span class="store-category-copy">
             <strong><%= category.label %></strong>
-            <small><%= category.description || "Khám phá danh mục" %></small>
-          </div>
+            <small><%= category.productCount %> sản phẩm</small>
+          </span>
+          <span class="store-category-arrow" aria-hidden="true">›</span>
         </a>
       <% }) %>
     </nav>
-    <% } %>
-    <% if(game){ %><span class="catalog-count"><strong><%= products.length %></strong> sản phẩm đang hiển thị</span><% } %>
-  </div>
-
-  <% if(game){ %>
-  <div class="products">
-    <% if(!products.length){ %>
-      <div class="empty"><%= q?"Không tìm thấy sản phẩm phù hợp.":`Danh mục ${game} hiện chưa có sản phẩm. Vui lòng quay lại sau.` %></div>
-    <% } %>
-    <% products.forEach(p=>{ %>
-      <article class="product-card" id="product-<%= p.id %>" data-product-search="<%= `${p.name} ${p.game} ${p.description}` %>">
-        <a href="/san-pham/<%= p.id %>" class="product-img">
-          <img src="<%= p.image %>" alt="<%= p.name %>" onerror="this.onerror=null;this.src='/images/gamehub-placeholder.svg'">
-          <span><%= p.game %></span>
-        </a>
-        <div class="product-info">
-          <div class="product-meta"><small>MÃ #<%= p.id %></small><span>CÒN <%= p.stock %></span></div>
-          <h3><a href="/san-pham/<%= p.id %>"><%= p.name %></a></h3>
-          <p><%= p.description %></p>
-          <div class="product-bottom">
-            <div class="product-price"><small>Giá tham khảo</small><strong><%= money(p.price) %></strong></div>
-            <a class="btn btn-red" href="/san-pham/<%= p.id %>">Chi tiết <span aria-hidden="true">→</span></a>
-          </div>
-        </div>
-      </article>
-    <% }) %>
-  </div>
-  <% }else{ %>
-  <div id="products" class="store-notice catalog-category-prompt">
-    <span class="store-notice-icon" aria-hidden="true">i</span>
-    <div><strong>Chọn dịch vụ để xem sản phẩm</strong><p>Mỗi danh mục có trang riêng với danh sách sản phẩm tương ứng.</p></div>
-  </div>
-  <% } %>
-
-  <section class="leaderboard-preview panel">
-    <div class="leaderboard-heading">
-      <div><span class="eyebrow red">THÀNH VIÊN GTN</span><h2>Bảng xếp hạng nạp tiền</h2></div>
-      <a class="btn btn-outline" href="/bang-xep-hang">Xem bảng đầy đủ</a>
-    </div>
-    <% if(topUsers.length){ %>
-      <ol class="leaderboard-list">
-        <% topUsers.forEach(member=>{ %>
-          <li><span class="leaderboard-rank">#<%= member.rank %></span><span class="leaderboard-name"><%= member.name %></span><strong><%= money(member.total) %></strong></li>
-        <% }) %>
-      </ol>
-    <% }else{ %>
-      <p class="leaderboard-empty">Chưa có giao dịch nạp tiền thành công.</p>
-    <% } %>
   </section>
 
+  <section class="store-products-section" id="store-products" aria-labelledby="store-products-title">
+    <div class="store-section-heading store-products-heading">
+      <div>
+        <span class="store-eyebrow"><%= game ? game.toUpperCase() : "GIAN HÀNG GTN" %></span>
+        <h2 id="store-products-title"><%= game ? `Sản phẩm ${game}` : "Sản phẩm nổi bật" %></h2>
+      </div>
+      <span class="store-result-count"><%= products.length %> sản phẩm</span>
+    </div>
+
+    <div class="catalog-search-wrap store-search-wrap">
+      <form class="search catalog-search store-search" id="store-search" action="<%= catalogAction %>" method="get" role="search">
+        <label class="sr-only" for="catalog-search-input">Tìm sản phẩm</label>
+        <input id="catalog-search-input" name="q" value="<%= q %>" placeholder="Tìm kiếm sản phẩm..." aria-label="Tìm kiếm sản phẩm" autocomplete="off" aria-autocomplete="list" aria-controls="product-search-results" aria-expanded="false">
+        <button class="btn btn-red" type="submit" aria-label="Tìm kiếm">⌕</button>
+      </form>
+      <div class="search-suggestions" id="product-search-results" role="listbox" aria-label="Kết quả tìm kiếm" hidden></div>
+    </div>
+
+    <div class="products store-products">
+      <% if(!products.length){ %>
+        <div class="store-empty">
+          <span aria-hidden="true">⌕</span>
+          <strong><%= q ? "Không tìm thấy sản phẩm" : game ? `Danh mục ${game} chưa có sản phẩm` : "Chưa có sản phẩm trong cửa hàng" %></strong>
+          <p><%= q ? "Thử từ khóa khác hoặc chọn một danh mục bên trên." : "Sản phẩm mới sẽ được cập nhật tại đây." %></p>
+        </div>
+      <% } %>
+      <% products.forEach(p=>{ %>
+        <article class="product-card store-product-card" id="product-<%= p.id %>" data-product-search="<%= `${p.name} ${p.game} ${p.description}` %>">
+          <a href="/san-pham/<%= p.id %>" class="product-img store-product-image">
+            <img src="<%= p.image %>" alt="<%= p.name %>" onerror="this.onerror=null;this.src='/images/gamehub-placeholder.svg'">
+            <span><%= p.game %></span>
+          </a>
+          <div class="product-info store-product-info">
+            <h3><a href="/san-pham/<%= p.id %>"><%= p.name %></a></h3>
+            <p class="store-product-stock"><%= p.stock %> sản phẩm có sẵn</p>
+          </div>
+          <div class="product-price store-product-price"><small>Giá</small><strong><%= money(p.price) %></strong></div>
+          <a class="store-product-arrow" href="/san-pham/<%= p.id %>" aria-label="Xem <%= p.name %>">›</a>
+        </article>
+      <% }) %>
+    </div>
+  </section>
 </main>
 <%- include("partials/footer") %>
