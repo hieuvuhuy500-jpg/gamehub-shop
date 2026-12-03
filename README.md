@@ -52,7 +52,7 @@ Thẻ cào vẫn bị khóa. Chỉ mở sau khi có tài khoản tại nhà cung
 ## Kho hàng và giao tự động
 - Thêm sản phẩm trong trang quản trị và nhập từng tài khoản theo dòng `tên đăng nhập|mật khẩu`.
 - Nếu tạo sản phẩm trùng tên và danh mục (không phân biệt hoa thường, dấu tiếng Việt hoặc khoảng trắng thừa), tài khoản mới được cộng vào kho hiện có; tài khoản và thông tin sản phẩm cũ được giữ nguyên. Dùng biểu mẫu chỉnh sửa sản phẩm để thay đổi giá, ảnh hoặc mô tả.
-- Nhập cùng tên game cho các sản phẩm cùng danh mục; chọn danh mục trong Admin để lọc và quản lý riêng. Danh mục Free Fire và Roblox có sẵn; có thể nhập sản phẩm vào hai danh mục này ngay. Khách xem sản phẩm theo từng trang `/game/<tên-game>`, liên kết từ các danh mục trên cửa hàng.
+- Nhập đúng tên danh mục dịch vụ (`Giftcard`, `Nạp Game` hoặc `Cày Thuê`) cho sản phẩm để chúng xuất hiện trong cửa hàng. Khách xem từng danh mục tại `/gift-card`, `/topup` và `/boosting`. Các danh mục Free Fire, Liên Quân và Roblox cũ vẫn được giữ trong dữ liệu quản trị nhưng không còn hiển thị trên cửa hàng.
 - Tạo khóa mã hóa 32 byte bằng lệnh `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` rồi đặt vào `DELIVERY_ENCRYPTION_KEY`.
 - Thông tin nhập kho được mã hóa AES-256-GCM trong dữ liệu và chỉ hiển thị cho người mua sau khi thanh toán bằng ví thành công. Không dùng chung mật khẩu, sao lưu `.env` an toàn và chỉ bán tài khoản có quyền phân phối.
 - Sản phẩm cũ không có thông tin giao hàng được coi là hết hàng; chúng không tự bán bằng số lượng mẫu cũ. Xóa hoặc sửa dữ liệu cũ sau khi đã sao lưu.

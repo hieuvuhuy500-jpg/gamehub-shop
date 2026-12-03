@@ -106,7 +106,7 @@
     <p class="admin-help">Nhập mỗi tài khoản theo dòng <code>tên đăng nhập|mật khẩu</code>. Nếu cùng tên sản phẩm và danh mục đã có, tài khoản mới sẽ được cộng vào kho hiện tại; kho và thông tin cũ được giữ nguyên. Sản phẩm khác tên sẽ được tạo riêng. Dữ liệu được mã hóa trước khi lưu và chỉ giao cho khách sau khi mua.</p>
     <form class="admin-form" method="post" action="/admin/san-pham">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <label>Danh mục / game<input name="game" value="<%= selectedGame %>" list="product-categories" required maxlength="60" placeholder="Free Fire"></label>
+      <label>Danh mục / dịch vụ<input name="game" value="<%= selectedGame %>" list="product-categories" required maxlength="60" placeholder="Giftcard"></label>
       <datalist id="product-categories">
         <% categories.forEach(category=>{ %><option value="<%= category.name %>"></option><% }) %>
       </datalist>

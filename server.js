@@ -60,9 +60,16 @@ const aiRateLimits = new Map();
 const AI_RATE_WINDOW_MS = 10 * 60 * 1000;
 const AI_RATE_MAX_REQUESTS = 20;
 const getStock = product => (Array.isArray(product.accounts) ? product.accounts.length : 0);
-const DEFAULT_GAME_CATEGORIES = ["Liên Quân", "Free Fire", "Roblox"];
+const STORE_SERVICES = [
+  { name: "Giftcard", slug: "gift-card", icon: "🎁", description: "Thẻ quà tặng và mã game" },
+  { name: "Nạp Game", slug: "topup", icon: "⚡", description: "Nạp vật phẩm và tiền tệ trong game" },
+  { name: "Cày Thuê", slug: "boosting", icon: "🏆", description: "Dịch vụ hỗ trợ tiến độ game" }
+];
+const DEFAULT_GAME_CATEGORIES = STORE_SERVICES.map(service => service.name);
 const normalizeGameName = name =>
   String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const isStoreServiceCategory = name =>
+  STORE_SERVICES.some(service => normalizeGameName(service.name) === normalizeGameName(name));
 
 const getGameCategories = gameNames => {
   const uniqueNames = [...new Set(gameNames.filter(Boolean))];
@@ -283,35 +290,28 @@ const renderCatalog = (req, res, routeGame = "") => {
   const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 100) : "";
   const requestedGame = routeGame || (typeof req.query.game === "string" ? req.query.game : "");
   const allProducts = db.products.map(p => ({ ...p, stock: getStock(p) }));
-  const categoryNames = [...savedGameCategories(db), ...allProducts.map(product => product.game)];
-  const knownCategories = getGameCategories(categoryNames);
+  const publicProducts = allProducts.filter(product => isStoreServiceCategory(product.game));
+  const knownCategories = getGameCategories(DEFAULT_GAME_CATEGORIES);
   const game = knownCategories.find(category => normalizeGameName(category.name) === normalizeGameName(requestedGame))?.name || requestedGame;
 
   if (routeGame && !knownCategories.some(category => normalizeGameName(category.name) === normalizeGameName(routeGame))) {
     return res.status(404).render("message", {
       title: "Không tìm thấy danh mục",
-      message: "Danh mục game này hiện không có sản phẩm trong kho."
+      message: "Danh mục dịch vụ này hiện không có sản phẩm trong kho."
     });
   }
 
-  const categories = getGameCategories(categoryNames).map(category => ({
-    ...category,
-    stock: allProducts
-      .filter(product => normalizeGameName(product.game) === normalizeGameName(category.name))
-      .reduce((total, product) => total + product.stock, 0),
-    selected: normalizeGameName(game) === normalizeGameName(category.name),
-    image: category.label === "Roblox"
-      ? "/images/roblox-category.jpg"
-      : category.label === "Free Fire"
-        ? "/images/free-fire-category.jpg"
-        : normalizeGameName(category.name).includes("lien quan")
-          ? "/images/lien-quan-airi.jpg"
-          : "",
-    href: `/game/${encodeURIComponent(category.name)}${q ? `?q=${encodeURIComponent(q)}` : ""}`
+  const categories = STORE_SERVICES.map(service => ({
+    ...service,
+    name: service.name,
+    label: service.name,
+    selected: normalizeGameName(game) === normalizeGameName(service.name),
+    href: `/${service.slug}${q ? `?q=${encodeURIComponent(q)}` : ""}`
   }));
 
-  const gameImage = categories.find(category => category.selected)?.image || "";
-  let products = allProducts.filter(p => p.stock > 0);
+  const gameIcon = categories.find(category => category.selected)?.icon || "";
+  const gameDescription = categories.find(category => category.selected)?.description || "Sản phẩm và dịch vụ game";
+  let products = publicProducts.filter(p => p.stock > 0);
   if (q) products = products.filter(p => (p.name + " " + p.game + " " + p.description).toLowerCase().includes(q.toLowerCase()));
   if (game) products = products.filter(p => normalizeGameName(p.game) === normalizeGameName(game));
   const recentPurchases = db.orders
@@ -338,10 +338,12 @@ const renderCatalog = (req, res, routeGame = "") => {
     categories,
     q,
     game,
-    gameImage,
-    catalogTotalStock: allProducts.reduce((total, product) => total + product.stock, 0),
-    catalogTitle: game ? `${game} - Tài khoản game` : "Cửa hàng tài khoản game",
-    catalogAction: game ? `/game/${encodeURIComponent(game)}` : "/",
+    gameIcon,
+    gameDescription,
+    catalogTitle: game ? `${game} - Dịch vụ game` : "Cửa hàng dịch vụ game",
+    catalogAction: game
+      ? categories.find(category => category.selected)?.href.split("?")[0] || `/game/${encodeURIComponent(game)}`
+      : "/",
     allCategoryHref: q ? `/?q=${encodeURIComponent(q)}` : "/",
     topUsers: getLeaderboard(db, 3),
     recentPurchases,
@@ -352,6 +354,9 @@ const renderCatalog = (req, res, routeGame = "") => {
 
 app.get("/", (req, res) => renderCatalog(req, res));
 app.get("/game/:game", (req, res) => renderCatalog(req, res, req.params.game));
+app.get("/gift-card", (req, res) => renderCatalog(req, res, "Giftcard"));
+app.get("/topup", (req, res) => renderCatalog(req, res, "Nạp Game"));
+app.get("/boosting", (req, res) => renderCatalog(req, res, "Cày Thuê"));
 
 app.get("/san-pham/:id", (req, res) => {
   const db = readDB();
