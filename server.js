@@ -6,8 +6,18 @@ const crypto = require("node:crypto");
 const fs = require("fs");
 const path = require("path");
 const { isSameOriginRequest } = require("./lib/csrf");
-const { decryptAccount, encryptAccount, parseAccountEntries } = require("./lib/delivery");
+const {
+  decryptAccount,
+  encryptAccount,
+  parseAccountEntries,
+  parseSteamAccountEntries
+} = require("./lib/delivery");
 const { appendAccounts, findMatchingProduct } = require("./lib/inventory");
+const {
+  STEAM_GAMES,
+  getSteamGame,
+  parseSteamPrice
+} = require("./lib/steam-games");
 const FileSessionStore = require("./lib/session-store");
 const { CloudSessionStore } = FileSessionStore;
 const {
@@ -60,6 +70,10 @@ const aiRateLimits = new Map();
 const AI_RATE_WINDOW_MS = 10 * 60 * 1000;
 const AI_RATE_MAX_REQUESTS = 20;
 const getStock = product => (Array.isArray(product.accounts) ? product.accounts.length : 0);
+const getSteamAccountStock = (db, appId) => {
+  const inventory = db.steamAccountInventory.find(item => item.appId === appId);
+  return Array.isArray(inventory?.accounts) ? inventory.accounts.length : 0;
+};
 const STORE_SERVICES = [
   { name: "Giftcard", slug: "gift-card", icon: "🎁", description: "Thẻ quà tặng và mã game" },
   { name: "Nạp Game", slug: "topup", icon: "⚡", description: "Nạp vật phẩm và tiền tệ trong game" },
@@ -319,6 +333,7 @@ const renderCatalog = (req, res, routeGame = "") => {
   res.render("index", {
     products,
     categories,
+    steamGames: game === "Giftcard" ? STEAM_GAMES : [],
     q,
     game,
     catalogTitle: game ? `${game} - Dịch vụ game` : "Cửa hàng dịch vụ game",
@@ -335,6 +350,84 @@ app.get("/game/:game", (req, res) => renderCatalog(req, res, req.params.game));
 app.get("/gift-card", (req, res) => renderCatalog(req, res, "Giftcard"));
 app.get("/topup", (req, res) => renderCatalog(req, res, "Nạp Game"));
 app.get("/boosting", (req, res) => renderCatalog(req, res, "Cày Thuê"));
+
+app.get("/steam-game/:appId", (req, res) => {
+  const game = getSteamGame(req.params.appId);
+  if (!game) {
+    return res.status(404).render("message", {
+      title: "Không tìm thấy game",
+      message: "Game Steam này không có trong danh mục."
+    });
+  }
+
+  const db = readDB();
+  const inventory = db.steamAccountInventory.find(item => item.appId === game.appId);
+  const amount = Number(inventory?.price);
+  const price = Number.isSafeInteger(amount) && amount >= 1000
+    ? { available: true, amount }
+    : { available: false, amount: null };
+
+  res.render("steam-game", {
+    game,
+    price,
+    stock: getSteamAccountStock(db, game.appId)
+  });
+});
+
+app.post("/steam-game/:appId/mua", auth, (req, res) => {
+  const game = getSteamGame(req.params.appId);
+  if (!game) {
+    return res.status(404).render("message", {
+      title: "Không tìm thấy game",
+      message: "Game Steam này không có trong danh mục."
+    });
+  }
+
+  const db = readDB();
+  const inventory = db.steamAccountInventory.find(item => item.appId === game.appId);
+  const amount = Number(inventory?.price);
+  if (!Number.isSafeInteger(amount) || amount < 1000) {
+    notice(req, "Shop chưa thiết lập giá cho game này nên chưa thể thanh toán.");
+    return res.redirect(`/steam-game/${game.appId}`);
+  }
+
+  if (Number(req.body.quotedPrice) !== amount) {
+    notice(req, "Giá game đã thay đổi. Vui lòng kiểm tra lại giá trước khi thanh toán.");
+    return res.redirect(`/steam-game/${game.appId}`);
+  }
+
+  const user = db.users.find(item => item.id === req.session.user.id);
+  if (!user) {
+    notice(req, "Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.");
+    return res.redirect("/dang-nhap");
+  }
+  if (!Array.isArray(inventory?.accounts) || inventory.accounts.length === 0) {
+    notice(req, "Game hiện chưa có tài khoản trong kho nên chưa thể thanh toán.");
+    return res.redirect(`/steam-game/${game.appId}`);
+  }
+  if (!Number.isSafeInteger(Number(user.balance)) || Number(user.balance) < amount) {
+    notice(req, "Số dư ví chưa đủ. Hãy nạp tiền rồi quay lại thanh toán.");
+    return res.redirect("/nap-tien");
+  }
+
+  const encryptedAccount = inventory.accounts[0];
+  const gameAccount = decryptAccount(encryptedAccount);
+  inventory.accounts.shift();
+  user.balance -= amount;
+  db.orders.push({
+    id: Date.now(),
+    userId: user.id,
+    productId: `steam-${game.appId}`,
+    productName: `${game.title} - Tài khoản Steam kèm Gmail`,
+    price: amount,
+    status: "completed",
+    delivery: encryptAccount(gameAccount),
+    createdAt: new Date().toISOString()
+  });
+  writeDB(db);
+  notice(req, "Thanh toán thành công. Tài khoản game đã được giao trong trang tài khoản.");
+  return res.redirect("/tai-khoan");
+});
 
 app.get("/san-pham/:id", (req, res) => {
   const db = readDB();
@@ -890,11 +983,21 @@ app.get("/admin", adminAuth, admin, (req, res) => {
   });
   const pendingTopups = topups.filter(t => t.status === "pending");
   const pendingTopupsAmount = pendingTopups.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+  const steamAccountCount = STEAM_GAMES.reduce((sum, game) => sum + getSteamAccountStock(db, game.appId), 0);
 
   res.render("admin", {
     products: db.products
       .filter(product => !selectedGame || normalizeGameName(product.game) === normalizeGameName(selectedGame))
       .map(p => ({ ...p, stock: getStock(p) })),
+    steamGames: STEAM_GAMES.map(game => {
+      const inventory = db.steamAccountInventory.find(item => item.appId === game.appId);
+      const price = Number(inventory?.price);
+      return {
+        ...game,
+        stock: getSteamAccountStock(db, game.appId),
+        price: Number.isSafeInteger(price) && price >= 1000 ? price : null
+      };
+    }),
     categories,
     selectedGame,
     users: customers.map(user => ({
@@ -907,6 +1010,7 @@ app.get("/admin", adminAuth, admin, (req, res) => {
     orders: db.orders.filter(order => order.delivery).slice().reverse(),
     topups,
     pendingTopups,
+    steamAccountCount,
     stats: {
       products: db.products.length,
       inventory: db.products.reduce((total, p) => total + getStock(p), 0),
@@ -917,6 +1021,75 @@ app.get("/admin", adminAuth, admin, (req, res) => {
       pendingTopupsAmount
     }
   });
+});
+
+app.post("/admin/steam-prices/:appId", adminAuth, admin, (req, res) => {
+  const game = getSteamGame(req.params.appId);
+  if (!game) {
+    notice(req, "Chọn một game Steam hợp lệ.");
+    return res.redirect("/admin#inventory");
+  }
+  let price;
+  try {
+    price = parseSteamPrice(req.body.price);
+  } catch (error) {
+    notice(req, error.message);
+    return res.redirect("/admin#inventory");
+  }
+
+  const db = readDB();
+  let inventory = db.steamAccountInventory.find(item => item.appId === game.appId);
+  if (!inventory) {
+    inventory = { appId: game.appId, accounts: [] };
+    db.steamAccountInventory.push(inventory);
+  }
+  inventory.price = price;
+  writeDB(db);
+  notice(req, `Đã cập nhật giá ${game.title}: ${price.toLocaleString("vi-VN")}₫.`);
+  return res.redirect("/admin#inventory");
+});
+
+app.post("/admin/steam-accounts", adminAuth, admin, (req, res) => {
+  const game = getSteamGame(req.body.appId);
+  if (!game) {
+    notice(req, "Chọn một game Steam hợp lệ.");
+    return res.redirect("/admin#inventory");
+  }
+  let accounts;
+  try {
+    accounts = parseSteamAccountEntries(req.body.accounts);
+  } catch (error) {
+    notice(req, error.message);
+    return res.redirect("/admin#inventory");
+  }
+
+  const db = readDB();
+  let inventory = db.steamAccountInventory.find(item => item.appId === game.appId);
+  const existingGmails = new Set(db.steamAccountInventory.flatMap(item =>
+    (Array.isArray(item.accounts) ? item.accounts : [])
+      .map(encryptedAccount => decryptAccount(encryptedAccount).gmail.toLowerCase())
+  ));
+  if (accounts.some(account => existingGmails.has(account.gmail.toLowerCase()))) {
+    notice(req, "Một hoặc nhiều Gmail đã có trong kho. Không có tài khoản nào được thêm.");
+    return res.redirect("/admin#inventory");
+  }
+
+  let encryptedAccounts;
+  try {
+    encryptedAccounts = accounts.map(account => encryptAccount(account));
+  } catch (error) {
+    console.error("[Admin] Could not encrypt Steam game accounts.", error.message);
+    notice(req, "Không thể mã hóa tài khoản. Kiểm tra cấu hình DELIVERY_ENCRYPTION_KEY rồi thử lại.");
+    return res.redirect("/admin#inventory");
+  }
+  if (!inventory) {
+    inventory = { appId: game.appId, accounts: [] };
+    db.steamAccountInventory.push(inventory);
+  }
+  inventory.accounts.push(...encryptedAccounts);
+  writeDB(db);
+  notice(req, `Đã thêm ${encryptedAccounts.length} tài khoản cho ${game.title} vào kho.`);
+  return res.redirect("/admin#inventory");
 });
 
 app.post("/admin/san-pham", adminAuth, admin, (req, res) => {

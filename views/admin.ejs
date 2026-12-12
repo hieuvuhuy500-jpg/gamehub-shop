@@ -21,6 +21,7 @@
     <div class="stat"><small>Thành viên</small><strong><%= stats.users %></strong></div>
     <div class="stat"><small>Đơn hàng</small><strong><%= stats.orders %></strong></div>
     <div class="stat"><small>Doanh thu</small><strong><%= money(stats.revenue) %></strong></div>
+    <div class="stat"><small>Tài khoản Steam còn kho</small><strong><%= steamAccountCount %></strong></div>
   </div>
 
   <section class="panel admin-tab-panel" data-admin-panel="chat" id="admin-chat-box">
@@ -164,6 +165,46 @@
         </tbody>
       </table>
     </div>
+  </section>
+
+  <section class="panel admin-tab-panel" data-admin-panel="inventory" id="admin-steam-account-inventory">
+    <h2>Kho tài khoản game Steam</h2>
+    <p class="admin-help">Mỗi đơn bán một bộ Gmail và tài khoản Steam có game tương ứng. Nhập giá riêng bằng VNĐ cho từng game; giá được trừ từ ví khách khi mua.</p>
+    <div class="table-wrap">
+      <table class="steam-admin-prices">
+        <thead><tr><th>Game</th><th>Tài khoản còn trong kho</th><th>Giá bán</th></tr></thead>
+        <tbody>
+          <% steamGames.forEach(game => { %>
+            <tr>
+              <td><%= game.title %></td>
+              <td><%= game.stock %></td>
+              <td>
+                <form class="steam-admin-price-form" method="post" action="/admin/steam-prices/<%= game.appId %>">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <label class="sr-only" for="steam-price-<%= game.appId %>">Giá bán <%= game.title %></label>
+                  <input id="steam-price-<%= game.appId %>" type="number" name="price" min="1000" max="50000000" step="1" value="<%= game.price || '' %>" placeholder="Chưa đặt giá" required>
+                  <button class="btn btn-small btn-red" type="submit">Lưu giá</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <p class="admin-help">Mỗi dòng là một tài khoản riêng theo định dạng <code>gmail|mật khẩu Gmail|tài khoản Steam|mật khẩu Steam</code>. Dữ liệu được mã hóa trước khi lưu và giao cho khách sau khi thanh toán.</p>
+    <form class="admin-form" method="post" action="/admin/steam-accounts">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label>Game Steam
+        <select name="appId" required>
+          <option value="">Chọn game</option>
+          <% steamGames.forEach(game => { %><option value="<%= game.appId %>"><%= game.title %> · còn <%= game.stock %> tài khoản</option><% }) %>
+        </select>
+      </label>
+      <label class="wide">Tài khoản Gmail + Steam (mỗi dòng một bộ)
+        <textarea name="accounts" rows="5" maxlength="100000" required placeholder="gmail@gmail.com|matkhau-gmail|tai-khoan-steam|matkhau-steam"></textarea>
+      </label>
+      <button class="btn btn-red" type="submit">Thêm tài khoản vào kho</button>
+    </form>
   </section>
 
   <section class="panel admin-tab-panel" data-admin-panel="topups">

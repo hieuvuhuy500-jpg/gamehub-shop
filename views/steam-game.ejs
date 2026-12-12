@@ -1,0 +1,44 @@
+<%- include("partials/header", { title: `${game.title} - Steam` }) %>
+<main class="wrap page steam-game-page">
+  <a class="back" href="/gift-card">← Quay lại danh sách game</a>
+  <section class="steam-game-detail">
+    <img
+      class="steam-game-cover"
+      src="https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/<%= game.appId %>/header.jpg"
+      alt="Ảnh bìa <%= game.title %> trên Steam"
+      onerror="this.onerror=null;this.src='/images/gamehub-placeholder.svg'">
+    <div class="steam-game-info">
+      <span class="eyebrow red">TÀI KHOẢN STEAM KÈM GMAIL</span>
+      <h1><%= game.title %></h1>
+
+      <% if (price && price.available) { %>
+        <div class="steam-game-price">
+          <strong><%= money(price.amount) %></strong>
+        </div>
+      <% } %>
+
+      <% if (stock > 0) { %>
+        <p class="steam-game-stock in-stock">Còn <%= stock %> tài khoản trong kho</p>
+      <% } %>
+
+      <% if (price && price.available && stock > 0 && user) { %>
+        <% if (Number(user.balance) >= price.amount) { %>
+          <form method="post" action="/steam-game/<%= game.appId %>/mua">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="quotedPrice" value="<%= price.amount %>">
+            <button class="btn btn-red full" type="submit">Mua bằng ví · <%= money(price.amount) %></button>
+          </form>
+          <p class="steam-game-balance">Số dư ví: <%= money(user.balance) %></p>
+        <% } else { %>
+          <p class="steam-game-unavailable">Số dư ví (<%= money(user.balance) %>) chưa đủ để mua game này.</p>
+          <a class="btn btn-red full" href="/nap-tien">Nạp tiền vào ví</a>
+        <% } %>
+      <% } else if (price && price.available && stock > 0) { %>
+        <a class="btn btn-red full" href="/dang-nhap">Đăng nhập để thanh toán bằng ví</a>
+      <% } %>
+
+      <a class="steam-game-store-link" href="https://store.steampowered.com/app/<%= game.appId %>/" target="_blank" rel="noopener noreferrer">Xem trang game trên Steam ↗</a>
+    </div>
+  </section>
+</main>
+<%- include("partials/footer") %>

@@ -1,5 +1,5 @@
 <%- include("partials/header",{title:catalogTitle,storePage:true}) %>
-<main class="wrap catalog-page storefront">
+<main class="wrap catalog-page storefront <%= game === 'Giftcard' ? 'steam-giftcard-catalog' : '' %>">
   <% const activeCategory = categories.find(category => category.selected); %>
 
   <nav class="store-breadcrumb" aria-label="Điều hướng">
@@ -36,6 +36,33 @@
       <% }) %>
     </nav>
   </section>
+
+  <% if(game === "Giftcard"){ %>
+    <section class="steam-giftcard-section" aria-labelledby="steam-giftcard-title">
+      <div class="store-section-heading steam-giftcard-heading">
+        <div>
+          <span class="store-eyebrow">GỢI Ý QUÀ TẶNG</span>
+          <h2 id="steam-giftcard-title">Game Steam</h2>
+          <p>Giá và key do shop cập nhật trong trang quản trị. Chọn game để xem giá và thanh toán bằng ví shop.</p>
+        </div>
+      </div>
+      <div class="steam-giftcard-grid">
+        <% steamGames.forEach(card => { %>
+          <article class="steam-giftcard-card">
+            <a class="steam-giftcard-choice" href="/steam-game/<%= card.appId %>">
+              <img class="steam-giftcard-art" src="https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/<%= card.appId %>/header.jpg" alt="Ảnh bìa <%= card.title %> trên Steam" width="460" height="215" loading="lazy" onerror="this.onerror=null;this.src='/images/gamehub-placeholder.svg'">
+              <span class="steam-giftcard-caption">
+                <span>STEAM GAME</span>
+                <strong><%= card.title %></strong>
+                <span class="steam-giftcard-buy-link">Xem giá &amp; thanh toán</span>
+              </span>
+            </a>
+            <a class="steam-giftcard-store-link" href="https://store.steampowered.com/app/<%= card.appId %>/" target="_blank" rel="noopener noreferrer">Xem trên Steam <span aria-hidden="true">↗</span></a>
+          </article>
+        <% }) %>
+      </div>
+    </section>
+  <% } %>
 
   <section class="store-products-section" id="store-products" aria-labelledby="store-products-title">
     <div class="store-section-heading store-products-heading">
