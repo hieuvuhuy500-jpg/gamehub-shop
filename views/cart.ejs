@@ -1,0 +1,98 @@
+<%- include("partials/header",{title:"Giỏ hàng",storePage:true}) %>
+<main class="wrap storefront cart-page">
+  <nav class="store-breadcrumb" aria-label="Điều hướng">
+    <a href="/">Cửa hàng</a>
+    <span aria-hidden="true">›</span>
+    <span aria-current="page">Giỏ hàng</span>
+  </nav>
+
+  <section class="store-heading cart-heading">
+    <div>
+      <span class="store-eyebrow">GTN KEYBOARD SHOP</span>
+      <h1>Giỏ hàng của bạn</h1>
+      <p>Kiểm tra sản phẩm và số lượng trước khi đặt hàng.</p>
+    </div>
+    <span class="store-heading-icon" aria-hidden="true">🛒</span>
+  </section>
+
+  <% if(!cartItems.length){ %>
+    <section class="cart-empty">
+      <span aria-hidden="true">🛒</span>
+      <h2>Giỏ hàng đang trống</h2>
+      <p>Thêm bàn phím, keycap hoặc phụ kiện bạn yêu thích để bắt đầu.</p>
+      <a class="btn btn-red" href="/">Tiếp tục mua sắm</a>
+    </section>
+  <% }else{ %>
+    <div class="cart-layout">
+      <section class="cart-items" aria-label="Sản phẩm trong giỏ">
+        <% cartItems.forEach(item=>{ %>
+          <article class="cart-item">
+            <% if(item.product){ %>
+              <a class="cart-item-image" href="/san-pham/<%= item.product.id %>">
+                <img src="<%= item.product.image %>" alt="<%= item.product.name %>" onerror="this.onerror=null;this.src='/images/gamehub-placeholder.svg'">
+              </a>
+              <div class="cart-item-details">
+                <span class="store-eyebrow"><%= item.product.game %></span>
+                <h2><a href="/san-pham/<%= item.product.id %>"><%= item.product.name %></a></h2>
+                <strong class="cart-item-price"><%= money(item.product.price) %></strong>
+                <p class="<%= item.stock >= item.quantity ? 'cart-stock-ok' : 'cart-stock-warning' %>">
+                  <%= item.stock >= item.quantity ? `Còn ${item.stock} sản phẩm` : `Chỉ còn ${item.stock} sản phẩm · vui lòng cập nhật số lượng` %>
+                </p>
+                <div class="cart-item-controls">
+                  <form method="post" action="/gio-hang/cap-nhat">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="productId" value="<%= item.productId %>">
+                    <label class="sr-only" for="cart-quantity-<%= item.productId %>">Số lượng <%= item.product.name %></label>
+                    <input id="cart-quantity-<%= item.productId %>" type="number" name="quantity" min="1" max="<%= item.stock %>" value="<%= item.quantity %>" <%= item.stock ? "" : "disabled" %>>
+                    <button class="btn btn-outline" type="submit" <%= item.stock ? "" : "disabled" %>>Cập nhật</button>
+                  </form>
+                  <form method="post" action="/gio-hang/xoa/<%= item.productId %>">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button class="cart-remove-button" type="submit">Xóa</button>
+                  </form>
+                </div>
+              </div>
+              <strong class="cart-line-total"><%= money(item.product.price * item.quantity) %></strong>
+            <% }else{ %>
+              <div class="cart-item-details">
+                <h2>Sản phẩm không còn trong cửa hàng</h2>
+                <p class="cart-stock-warning">Xóa sản phẩm này khỏi giỏ để tiếp tục.</p>
+              </div>
+              <form method="post" action="/gio-hang/xoa/<%= item.productId %>">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="cart-remove-button" type="submit">Xóa</button>
+              </form>
+            <% } %>
+          </article>
+        <% }) %>
+      </section>
+
+      <aside class="cart-summary">
+        <h2>Tóm tắt đơn hàng</h2>
+        <div class="cart-summary-total"><span>Tạm tính</span><strong><%= money(total) %></strong></div>
+        <p>Phí vận chuyển sẽ được shop xác nhận khi chuẩn bị đơn.</p>
+        <% if(user){ %>
+          <p class="cart-wallet-balance">Số dư ví: <strong><%= money(user.balance) %></strong></p>
+          <form class="cart-checkout-form" method="post" action="/gio-hang/thanh-toan">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <label for="cart-recipient-name">Tên người nhận
+              <input id="cart-recipient-name" name="recipientName" value="<%= user.name %>" required minlength="2" maxlength="80" autocomplete="name">
+            </label>
+            <label for="cart-recipient-phone">Số điện thoại
+              <input id="cart-recipient-phone" name="phone" type="tel" required minlength="8" maxlength="20" pattern="\+?[0-9\s()-]{8,20}" autocomplete="tel">
+            </label>
+            <label for="cart-recipient-address">Địa chỉ giao hàng
+              <textarea id="cart-recipient-address" name="address" rows="3" required minlength="8" maxlength="250" autocomplete="street-address"></textarea>
+            </label>
+            <button class="btn btn-red full" type="submit">Thanh toán bằng ví</button>
+          </form>
+          <a class="cart-topup-link" href="/nap-tien">Nạp tiền vào ví</a>
+        <% }else{ %>
+          <a class="btn btn-red full" href="/dang-nhap">Đăng nhập để thanh toán</a>
+          <p class="cart-login-note">Giỏ hàng sẽ được giữ lại sau khi đăng nhập.</p>
+        <% } %>
+      </aside>
+    </div>
+  <% } %>
+</main>
+<%- include("partials/footer") %>

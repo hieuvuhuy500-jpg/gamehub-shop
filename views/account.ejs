@@ -145,7 +145,14 @@
             %>
               <tr>
                 <td data-label="Mã đơn"><code class="account-order-id">#<%= o.id %></code></td>
-                <td data-label="Sản phẩm"><strong><%= o.productName %></strong></td>
+                <td data-label="Sản phẩm">
+                  <strong><%= o.productName %></strong>
+                  <% if(Array.isArray(o.items)){ %>
+                    <ul class="account-order-items">
+                      <% o.items.forEach(item=>{ %><li><%= item.name %> × <%= item.quantity %></li><% }) %>
+                    </ul>
+                  <% } %>
+                </td>
                 <td data-label="Giao hàng / trạng thái">
                   <% if(o.shipping){ %>
                     <div class="account-delivery-status">

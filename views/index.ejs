@@ -77,6 +77,19 @@
               <strong><%= money(p.price) %></strong>
               <a class="store-product-arrow" href="/san-pham/<%= p.id %>" aria-label="Xem <%= p.name %>">Chi tiết <span aria-hidden="true">→</span></a>
             </div>
+            <div class="store-product-actions">
+              <% if(p.stock){ %>
+                <a class="btn btn-red" href="/san-pham/<%= p.id %>">Mua ngay</a>
+                <form method="post" action="/gio-hang/them/<%= p.id %>">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <input type="hidden" name="quantity" value="1">
+                  <button class="btn btn-outline" type="submit">Thêm giỏ</button>
+                </form>
+              <% }else{ %>
+                <button class="btn btn-red" type="button" disabled>Sắp mở bán</button>
+                <button class="btn btn-outline" type="button" disabled>Thêm giỏ</button>
+              <% } %>
+            </div>
           </div>
         </article>
       <% }) %>

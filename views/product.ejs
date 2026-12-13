@@ -25,13 +25,20 @@
             <label for="recipient-address">Địa chỉ giao hàng
               <textarea id="recipient-address" name="address" rows="3" required minlength="8" maxlength="250" autocomplete="street-address"></textarea>
             </label>
-            <button class="btn btn-red full" type="submit">Đặt hàng · <%= money(product.price) %></button>
+            <button class="btn btn-red full" type="submit">Mua ngay · <%= money(product.price) %></button>
           </form>
           <a class="btn btn-outline full" href="/nap-tien">Nạp tiền vào ví</a>
         <% }else if(product.stock>0){ %>
-          <a class="btn btn-red full" href="/dang-nhap">Đăng nhập để đặt hàng</a>
+          <a class="btn btn-red full" href="/dang-nhap">Đăng nhập để mua ngay</a>
         <% }else{ %>
           <a class="btn btn-outline full" href="/">Xem sản phẩm khác</a>
+        <% } %>
+        <% if(product.stock>0){ %>
+          <form class="detail-cart-form" method="post" action="/gio-hang/them/<%= product.id %>">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="quantity" value="1">
+            <button class="btn btn-outline full" type="submit">Thêm vào giỏ hàng</button>
+          </form>
         <% } %>
       <% }else{ %>
         <div class="safe-note">Thông tin tài khoản số đã mua được giao riêng trong trang tài khoản. Hãy đổi mật khẩu ngay sau khi nhận.</div>

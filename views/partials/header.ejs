@@ -34,6 +34,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
     </a>
     <% } %>
+    <a class="cart-shortcut" href="/gio-hang" aria-label="Giỏ hàng, <%= cartCount %> sản phẩm">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L21 9H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
+      <span class="cart-count" <%= cartCount ? "" : "hidden" %>><%= cartCount > 99 ? "99+" : cartCount %></span>
+    </a>
     <% if(!user||user.role!=="admin"){ %>
     <div class="nav-quick-actions">
       <button class="btn btn-outline theme-toggle" id="theme-toggle" type="button" aria-label="Chuyển sang giao diện tối" aria-pressed="false" title="Chuyển sang giao diện tối">

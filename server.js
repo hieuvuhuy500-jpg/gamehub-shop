@@ -72,6 +72,77 @@ const AI_RATE_MAX_REQUESTS = 20;
 const getStock = product => product.inventoryType === "physical"
   ? Math.max(0, Number(product.stock) || 0)
   : (Array.isArray(product.accounts) ? product.accounts.length : 0);
+const getSessionCart = session => Array.isArray(session.cart)
+  ? session.cart.filter(item =>
+    Number.isSafeInteger(item?.productId) && item.productId > 0 &&
+    Number.isSafeInteger(item?.quantity) && item.quantity > 0 && item.quantity <= 100000
+  )
+  : [];
+const validateShippingDetails = body => {
+  const recipientName = String(body.recipientName || "").trim();
+  const phone = String(body.phone || "").trim();
+  const address = String(body.address || "").trim();
+  if (recipientName.length < 2 || recipientName.length > 80 ||
+    !/^\+?[0-9\s()-]{8,20}$/.test(phone) ||
+    address.length < 8 || address.length > 250) return null;
+  return { recipientName, phone, address };
+};
+const preparePhysicalPurchase = (db, user, requestedItems) => {
+  const quantities = new Map();
+  for (const item of requestedItems) {
+    if (!Number.isSafeInteger(item.productId) || !Number.isSafeInteger(item.quantity) || item.quantity < 1) {
+      return { error: "Một hoặc nhiều sản phẩm trong giỏ không hợp lệ.", errorType: "invalid" };
+    }
+    quantities.set(item.productId, (quantities.get(item.productId) || 0) + item.quantity);
+  }
+  if (!quantities.size) return { error: "Giỏ hàng đang trống.", errorType: "invalid" };
+
+  const items = [];
+  let total = 0;
+  for (const [productId, quantity] of quantities) {
+    const product = db.products.find(item => item.id === productId && item.inventoryType === "physical");
+    if (!product || getStock(product) < quantity) {
+      return { error: "Một sản phẩm trong giỏ không đủ tồn kho. Hãy cập nhật giỏ rồi thử lại.", errorType: "stock" };
+    }
+    if (!Number.isSafeInteger(product.price) || product.price < 1) {
+      return { error: "Giá của một sản phẩm không hợp lệ. Vui lòng liên hệ shop.", errorType: "invalid" };
+    }
+    const lineTotal = product.price * quantity;
+    if (!Number.isSafeInteger(lineTotal) || !Number.isSafeInteger(total + lineTotal)) {
+      return { error: "Tổng giá trị giỏ hàng vượt giới hạn cho phép.", errorType: "invalid" };
+    }
+    total += lineTotal;
+    items.push({ product, quantity, unitPrice: product.price });
+  }
+
+  const balance = Number(user.balance);
+  if (!Number.isSafeInteger(balance) || balance < total) {
+    return { error: "Số dư ví chưa đủ. Hãy nạp tiền rồi quay lại thanh toán.", errorType: "balance" };
+  }
+  return { items, total };
+};
+const createPhysicalOrder = (db, user, purchase, shipping) => {
+  const items = purchase.items.map(({ product, quantity, unitPrice }) => {
+    product.stock = getStock(product) - quantity;
+    product.status = product.stock > 0 ? "available" : "sold";
+    return { productId: product.id, name: product.name, quantity, unitPrice };
+  });
+  user.balance = Number(user.balance) - purchase.total;
+  const order = {
+    id: Date.now(),
+    userId: user.id,
+    productId: items[0].productId,
+    productName: items.map(item => `${item.name}${item.quantity > 1 ? ` x${item.quantity}` : ""}`).join(", "),
+    quantity: items.reduce((count, item) => count + item.quantity, 0),
+    items,
+    price: purchase.total,
+    status: "pending",
+    shipping,
+    createdAt: new Date().toISOString()
+  };
+  db.orders.push(order);
+  return order;
+};
 const getSteamAccountStock = (db, appId) => {
   const inventory = db.steamAccountInventory.find(item => item.appId === appId);
   return Array.isArray(inventory?.accounts) ? inventory.accounts.length : 0;
@@ -293,6 +364,7 @@ app.use((req, res, next) => {
   res.locals.csrfToken = req.session.csrfToken;
   res.locals.money = n => Number(n || 0).toLocaleString("vi-VN") + "₫";
   res.locals.notice = req.session.notice;
+  res.locals.cartCount = Math.min(999, getSessionCart(req.session).reduce((count, item) => count + item.quantity, 0));
   delete req.session.notice;
   next();
 });
@@ -338,6 +410,7 @@ const admin = (req, res, next) => {
 };
 
 const establishAuthenticatedSession = (req, res, user, message, destination) => {
+  const cart = getSessionCart(req.session);
   req.session.regenerate(error => {
     if (error) {
       console.error("Could not regenerate session after authentication.", error);
@@ -348,6 +421,7 @@ const establishAuthenticatedSession = (req, res, user, message, destination) => 
     }
     req.session.csrfToken = crypto.randomBytes(32).toString("hex");
     req.session.user = { id: user.id };
+    req.session.cart = cart;
     notice(req, message);
     res.redirect(destination);
   });
@@ -643,6 +717,109 @@ app.post("/tai-khoan/ho-so", auth, (req, res) => {
   res.redirect("/tai-khoan");
 });
 
+app.get("/gio-hang", (req, res) => {
+  const db = readDB();
+  const cartItems = getSessionCart(req.session).map(item => {
+    const product = db.products.find(candidate => candidate.id === item.productId && candidate.inventoryType === "physical");
+    return {
+      product,
+      productId: item.productId,
+      quantity: item.quantity,
+      stock: product ? getStock(product) : 0
+    };
+  });
+  const total = cartItems.reduce((sum, item) =>
+    item.product ? sum + item.product.price * item.quantity : sum, 0
+  );
+  res.render("cart", { cartItems, total, storePage: true });
+});
+
+app.post("/gio-hang/them/:id", (req, res) => {
+  const db = readDB();
+  const product = db.products.find(item =>
+    item.id === Number(req.params.id) && item.inventoryType === "physical"
+  );
+  const quantity = Number(req.body.quantity || 1);
+  if (!product || !Number.isSafeInteger(quantity) || quantity < 1) {
+    notice(req, "Sản phẩm hoặc số lượng không hợp lệ.");
+    return res.redirect("/");
+  }
+  const cart = getSessionCart(req.session);
+  const existingQuantity = cart
+    .filter(item => item.productId === product.id)
+    .reduce((sum, item) => sum + item.quantity, 0);
+  if (existingQuantity + quantity > getStock(product)) {
+    notice(req, "Số lượng yêu cầu vượt quá tồn kho hiện tại.");
+    return res.redirect("/gio-hang");
+  }
+  const nextCart = cart.filter(item => item.productId !== product.id);
+  nextCart.push({ productId: product.id, quantity: existingQuantity + quantity });
+  req.session.cart = nextCart;
+  notice(req, `${product.name} đã được thêm vào giỏ hàng.`);
+  return res.redirect("/gio-hang");
+});
+
+app.post("/gio-hang/cap-nhat", (req, res) => {
+  const productId = Number(req.body.productId);
+  const quantity = Number(req.body.quantity);
+  const db = readDB();
+  const product = db.products.find(item =>
+    item.id === productId && item.inventoryType === "physical"
+  );
+  const cart = getSessionCart(req.session);
+  if (!product || !Number.isSafeInteger(quantity) || quantity < 1 ||
+    !cart.some(item => item.productId === productId)) {
+    notice(req, "Sản phẩm hoặc số lượng không hợp lệ.");
+    return res.redirect("/gio-hang");
+  }
+  if (quantity > getStock(product)) {
+    notice(req, "Số lượng vượt quá tồn kho. Hãy chọn số lượng nhỏ hơn.");
+    return res.redirect("/gio-hang");
+  }
+  req.session.cart = [
+    ...cart.filter(item => item.productId !== productId),
+    { productId, quantity }
+  ];
+  notice(req, "Đã cập nhật giỏ hàng.");
+  return res.redirect("/gio-hang");
+});
+
+app.post("/gio-hang/xoa/:id", (req, res) => {
+  const productId = Number(req.params.id);
+  req.session.cart = getSessionCart(req.session).filter(item => item.productId !== productId);
+  notice(req, "Đã xóa sản phẩm khỏi giỏ hàng.");
+  return res.redirect("/gio-hang");
+});
+
+app.post("/gio-hang/thanh-toan", auth, (req, res) => {
+  const cart = getSessionCart(req.session);
+  if (!cart.length) {
+    notice(req, "Giỏ hàng đang trống.");
+    return res.redirect("/gio-hang");
+  }
+  const shipping = validateShippingDetails(req.body);
+  if (!shipping) {
+    notice(req, "Vui lòng nhập tên người nhận, số điện thoại và địa chỉ giao hàng hợp lệ.");
+    return res.redirect("/gio-hang");
+  }
+  const db = readDB();
+  const user = db.users.find(item => item.id === req.session.user.id);
+  if (!user) {
+    notice(req, "Không tìm thấy tài khoản. Vui lòng đăng nhập lại.");
+    return res.redirect("/dang-nhap");
+  }
+  const purchase = preparePhysicalPurchase(db, user, cart);
+  if (purchase.error) {
+    notice(req, purchase.error);
+    return res.redirect("/gio-hang");
+  }
+  createPhysicalOrder(db, user, purchase, shipping);
+  writeDB(db);
+  req.session.cart = [];
+  notice(req, "Đặt hàng thành công. Shop sẽ xác nhận và cập nhật trạng thái giao hàng trong trang tài khoản.");
+  return res.redirect("/tai-khoan");
+});
+
 app.post("/mua/:id", auth, (req, res) => {
   const db = readDB();
   const user = db.users.find(u => u.id === req.session.user.id);
@@ -652,32 +829,17 @@ app.post("/mua/:id", auth, (req, res) => {
     return res.redirect("/");
   }
   if (p.inventoryType === "physical") {
-    const recipientName = String(req.body.recipientName || "").trim();
-    const phone = String(req.body.phone || "").trim();
-    const address = String(req.body.address || "").trim();
-    if (recipientName.length < 2 || recipientName.length > 80 ||
-      !/^\+?[0-9\s()-]{8,20}$/.test(phone) ||
-      address.length < 8 || address.length > 250) {
+    const shipping = validateShippingDetails(req.body);
+    if (!shipping) {
       notice(req, "Vui lòng nhập tên người nhận, số điện thoại và địa chỉ giao hàng hợp lệ.");
       return res.redirect(`/san-pham/${p.id}`);
     }
-    if (user.balance < p.price) {
-      notice(req, "Số dư chưa đủ. Hãy nạp tiền vào ví rồi quay lại đặt hàng.");
-      return res.redirect("/nap-tien");
+    const purchase = preparePhysicalPurchase(db, user, [{ productId: p.id, quantity: 1 }]);
+    if (purchase.error) {
+      notice(req, purchase.error);
+      return res.redirect(purchase.errorType === "balance" ? "/nap-tien" : `/san-pham/${p.id}`);
     }
-    p.stock -= 1;
-    p.status = p.stock > 0 ? "available" : "sold";
-    user.balance -= p.price;
-    db.orders.push({
-      id: Date.now(),
-      userId: user.id,
-      productId: p.id,
-      productName: p.name,
-      price: p.price,
-      status: "pending",
-      shipping: { recipientName, phone, address },
-      createdAt: new Date().toISOString()
-    });
+    createPhysicalOrder(db, user, purchase, shipping);
     writeDB(db);
     notice(req, "Đặt hàng thành công. Shop sẽ xác nhận và cập nhật trạng thái giao hàng trong trang tài khoản.");
     return res.redirect("/tai-khoan");
@@ -1323,18 +1485,34 @@ app.post("/admin/don-hang/:id/cap-nhat", adminAuth, admin, (req, res) => {
       notice(req, "Chỉ có thể hủy đơn đang chờ xác nhận hoặc đang chuẩn bị.");
       return res.redirect("/admin#orders");
     }
-    const product = db.products.find(item => item.id === order.productId && item.inventoryType === "physical");
+    const itemsToRestore = Array.isArray(order.items) && order.items.length
+      ? order.items
+      : [{ productId: order.productId, quantity: Number(order.quantity) || 1 }];
+    const restoredProducts = [];
+    for (const item of itemsToRestore) {
+      const quantity = Number(item.quantity);
+      const product = db.products.find(candidate =>
+        candidate.id === item.productId && candidate.inventoryType === "physical"
+      );
+      if (!Number.isSafeInteger(quantity) || quantity < 1 || !product ||
+        getStock(product) + quantity > 100000) {
+        notice(req, "Không thể hủy đơn do thông tin đơn hàng hoặc tồn kho không hợp lệ.");
+        return res.redirect("/admin#orders");
+      }
+      restoredProducts.push({ product, quantity });
+    }
     const customer = db.users.find(item => item.id === order.userId);
     const price = Number(order.price);
     const balance = Number(customer?.balance);
-    if (!product || !customer || !Number.isSafeInteger(price) || price <= 0 ||
-      !Number.isSafeInteger(balance) || balance < 0 || !Number.isSafeInteger(balance + price) ||
-      getStock(product) >= 100000) {
+    if (!customer || !Number.isSafeInteger(price) || price <= 0 ||
+      !Number.isSafeInteger(balance) || balance < 0 || !Number.isSafeInteger(balance + price)) {
       notice(req, "Không thể hủy đơn do thông tin đơn hàng, khách hàng hoặc tồn kho không hợp lệ.");
       return res.redirect("/admin#orders");
     }
-    product.stock = getStock(product) + 1;
-    product.status = "available";
+    restoredProducts.forEach(({ product, quantity }) => {
+      product.stock = getStock(product) + quantity;
+      product.status = "available";
+    });
     customer.balance = balance + price;
     order.cancelledAt = new Date().toISOString();
     order.refundedToWallet = price;
