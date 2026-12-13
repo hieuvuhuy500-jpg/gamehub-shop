@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Bungee&display=swap');
 .animated-site-background {
   position: fixed;
   inset: 0;
@@ -5616,4 +5616,40 @@ html[data-theme="dark"] .account-copy-btn {
   .cart-item-controls form:first-child {
     flex-wrap: wrap;
   }
+}
+
+.brand-copy strong,
+.store-hero-wordmark strong,
+.hero h1,
+.store-hero h1,
+.store-heading h1,
+.section-head h2,
+.page-title h1,
+.detail-info h1,
+.auth-side h1,
+.store-section-heading h2,
+.product-info h3,
+.store-product-info h3,
+.cart-item-details h2,
+.cart-summary h2,
+.cart-empty h2 {
+  font-family: 'Bungee', 'Be Vietnam Pro', Arial, sans-serif;
+  font-weight: 400;
+  letter-spacing: .015em;
+  text-shadow: 2px 2px 0 rgba(230, 57, 70, .2);
+}
+
+.btn,
+.nav-menu-content nav a,
+.filters a,
+.store-category-copy strong,
+.store-eyebrow,
+.eyebrow {
+  font-family: 'Bungee', 'Be Vietnam Pro', Arial, sans-serif;
+  font-weight: 400;
+  letter-spacing: .035em;
+}
+
+.btn {
+  font-size: 11px;
 }
