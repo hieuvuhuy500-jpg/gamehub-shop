@@ -65,20 +65,24 @@
             <input id="profile-name" type="text" name="name" value="<%= user.name %>" required minlength="2" maxlength="60" autocomplete="name">
           </label>
 
-          <label for="avatar-file-input">Ảnh đại diện
-            <input type="file" id="avatar-file-input" accept="image/png,image/jpeg,image/webp">
-            <small>Chọn ảnh PNG, JPG hoặc WEBP từ thiết bị của bạn.</small>
-          </label>
-
-          <label for="profile-avatar-url">Hoặc dùng đường dẫn ảnh HTTPS
-            <input id="profile-avatar-url" type="url" name="avatarUrl" placeholder="https://..." maxlength="500" autocomplete="url">
-          </label>
-
-          <% if (user && user.avatar) { %>
-            <label class="account-remove-avatar">
-              <input type="checkbox" name="removeAvatar" value="1">
-              <span>Xóa ảnh đại diện hiện tại</span>
+          <% if (user.role === "admin") { %>
+            <p class="muted">Ảnh đại diện quản trị được cố định.</p>
+          <% } else { %>
+            <label for="avatar-file-input">Ảnh đại diện
+              <input type="file" id="avatar-file-input" accept="image/png,image/jpeg,image/webp">
+              <small>Chọn ảnh PNG, JPG hoặc WEBP từ thiết bị của bạn.</small>
             </label>
+
+            <label for="profile-avatar-url">Hoặc dùng đường dẫn ảnh HTTPS
+              <input id="profile-avatar-url" type="url" name="avatarUrl" placeholder="https://..." maxlength="500" autocomplete="url">
+            </label>
+
+            <% if (user.avatar) { %>
+              <label class="account-remove-avatar">
+                <input type="checkbox" name="removeAvatar" value="1">
+                <span>Xóa ảnh đại diện hiện tại</span>
+              </label>
+            <% } %>
           <% } %>
 
           <div class="account-form-actions">

@@ -41,8 +41,12 @@
     <% if(!user||user.role!=="admin"){ %>
     <div class="nav-quick-actions">
       <button class="btn btn-outline theme-toggle" id="theme-toggle" type="button" aria-label="Chuyển sang giao diện tối" aria-pressed="false" title="Chuyển sang giao diện tối">
-        <span class="theme-icon" aria-hidden="true">🌙</span>
-        <span class="theme-label">Tối</span>
+        <span class="theme-switch-track" aria-hidden="true">
+          <span class="theme-switch-glyph theme-switch-sun">☀</span>
+          <span class="theme-switch-glyph theme-switch-moon">☾</span>
+          <span class="theme-switch-thumb"><span class="theme-icon">☀️</span></span>
+        </span>
+        <span class="theme-label">Sáng</span>
       </button>
       <% if(!user){ %>
         <a href="/dang-nhap">Đăng nhập</a>
@@ -64,16 +68,28 @@
             <a href="/ban-phim">Bàn phím</a>
             <a href="/keycap">Keycap</a>
             <a href="/phu-kien">Phụ kiện</a>
-            <% if(!user){ %><a href="/dang-ky">Tạo tài khoản</a><% } %>
+            <% if(!user){ %>
+              <a href="/dang-ky">Tạo tài khoản</a>
+              <a class="nav-mobile-login" href="/dang-nhap">Đăng nhập</a>
+            <% } %>
           <% } %>
         </nav>
         <% if(user&&user.role==="admin"){ %>
         <div class="nav-right">
           <button class="btn btn-outline theme-toggle" id="theme-toggle" type="button" aria-label="Chuyển sang giao diện tối" aria-pressed="false" title="Chuyển sang giao diện tối">
-            <span class="theme-icon" aria-hidden="true">🌙</span>
-            <span class="theme-label">Tối</span>
+            <span class="theme-switch-track" aria-hidden="true">
+              <span class="theme-switch-glyph theme-switch-sun">☀</span>
+              <span class="theme-switch-glyph theme-switch-moon">☾</span>
+              <span class="theme-switch-thumb"><span class="theme-icon">☀️</span></span>
+            </span>
+            <span class="theme-label">Sáng</span>
           </button>
-          <a class="nav-user" href="/admin">Admin: <%= user.name %></a>
+          <a class="nav-user" href="/admin" style="display:inline-flex;align-items:center;gap:8px;">
+            <% if (user.avatar) { %>
+              <img src="<%= user.avatar %>" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid #ef4444;flex-shrink:0;">
+            <% } %>
+            <span>Admin: <%= user.name %></span>
+          </a>
           <a class="btn btn-dark" href="/">Cửa hàng</a>
           <form action="/dang-xuat" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline" type="submit">Đăng xuất</button></form>
         </div>

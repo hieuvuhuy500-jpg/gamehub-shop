@@ -7,6 +7,10 @@
     <% if(game){ %><span aria-hidden="true">›</span><span aria-current="page"><%= game %></span><% } %>
   </nav>
 
+  <% if(!shopOpen){ %>
+    <aside class="store-closed-notice" role="status">Cửa hàng đang tạm đóng. Bạn vẫn có thể xem sản phẩm; chức năng thêm giỏ và thanh toán sẽ mở lại sau.</aside>
+  <% } %>
+
   <section class="store-heading">
     <div>
       <span class="store-eyebrow">GTN KEYBOARD SHOP</span>
@@ -78,13 +82,16 @@
               <a class="store-product-arrow" href="/san-pham/<%= p.id %>" aria-label="Xem <%= p.name %>">Chi tiết <span aria-hidden="true">→</span></a>
             </div>
             <div class="store-product-actions">
-              <% if(p.stock){ %>
+              <% if(shopOpen&&p.stock){ %>
                 <a class="btn btn-red" href="/san-pham/<%= p.id %>">Mua ngay</a>
                 <form method="post" action="/gio-hang/them/<%= p.id %>">
                   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                   <input type="hidden" name="quantity" value="1">
                   <button class="btn btn-outline" type="submit">Thêm giỏ</button>
                 </form>
+              <% }else if(!shopOpen&&p.stock){ %>
+                <button class="btn btn-red" type="button" disabled>Cửa hàng tạm đóng</button>
+                <button class="btn btn-outline" type="button" disabled>Thêm giỏ</button>
               <% }else{ %>
                 <button class="btn btn-red" type="button" disabled>Sắp mở bán</button>
                 <button class="btn btn-outline" type="button" disabled>Thêm giỏ</button>

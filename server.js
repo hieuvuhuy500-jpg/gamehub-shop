@@ -6,6 +6,7 @@ const crypto = require("node:crypto");
 const fs = require("fs");
 const path = require("path");
 const { isSameOriginRequest } = require("./lib/csrf");
+const { ADMIN_AVATAR, randomCustomerAvatar } = require("./lib/avatars");
 const {
   decryptAccount,
   encryptAccount,
@@ -72,6 +73,7 @@ const AI_RATE_MAX_REQUESTS = 20;
 const getStock = product => product.inventoryType === "physical"
   ? Math.max(0, Number(product.stock) || 0)
   : (Array.isArray(product.accounts) ? product.accounts.length : 0);
+const isShopOpen = db => db.shopOpen !== false;
 const getSessionCart = session => Array.isArray(session.cart)
   ? session.cart.filter(item =>
     Number.isSafeInteger(item?.productId) && item.productId > 0 &&
@@ -279,9 +281,16 @@ async function seed() {
       password: await bcrypt.hash(process.env.ADMIN_PASSWORD, 10),
       role: "admin",
       balance: 0,
+      avatar: ADMIN_AVATAR,
       createdAt: new Date().toISOString()
     });
     changed = true;
+  }
+  for (const user of db.users) {
+    if (user.role === "admin" && user.avatar !== ADMIN_AVATAR) {
+      user.avatar = ADMIN_AVATAR;
+      changed = true;
+    }
   }
   if (!db.products.some(product =>
     product.inventoryType === "physical" && isStoreServiceCategory(product.game)
@@ -363,6 +372,7 @@ app.use((req, res, next) => {
   } : null;
   res.locals.csrfToken = req.session.csrfToken;
   res.locals.money = n => Number(n || 0).toLocaleString("vi-VN") + "₫";
+  res.locals.shopOpen = isShopOpen(db);
   res.locals.notice = req.session.notice;
   res.locals.cartCount = Math.min(999, getSessionCart(req.session).reduce((count, item) => count + item.quantity, 0));
   delete req.session.notice;
@@ -526,6 +536,10 @@ app.post("/steam-game/:appId/mua", auth, (req, res) => {
   }
 
   const db = readDB();
+  if (!isShopOpen(db)) {
+    notice(req, "Cửa hàng đang tạm đóng. Vui lòng quay lại sau.");
+    return res.redirect(`/steam-game/${game.appId}`);
+  }
   const inventory = db.steamAccountInventory.find(item => item.appId === game.appId);
   const amount = Number(inventory?.price);
   if (!Number.isSafeInteger(amount) || amount < 1000) {
@@ -602,7 +616,7 @@ app.post("/dang-ky", async (req, res) => {
     password: await bcrypt.hash(password, 10),
     role: "user",
     balance: 0,
-    avatar: "",
+    avatar: randomCustomerAvatar(),
     createdAt: new Date().toISOString()
   };
   db.users.push(user);
@@ -697,6 +711,14 @@ app.post("/tai-khoan/ho-so", auth, (req, res) => {
     return res.redirect("/tai-khoan");
   }
 
+  if (user.role === "admin") {
+    user.name = name;
+    user.avatar = ADMIN_AVATAR;
+    writeDB(db);
+    notice(req, "Đã cập nhật tên hiển thị. Ảnh đại diện quản trị được cố định.");
+    return res.redirect("/tai-khoan");
+  }
+
   const removeAvatar = req.body.removeAvatar === "1";
   const avatarData = String(req.body.avatarData || "").trim();
   const avatarUrl = String(req.body.avatarUrl || "").trim();
@@ -736,6 +758,10 @@ app.get("/gio-hang", (req, res) => {
 
 app.post("/gio-hang/them/:id", (req, res) => {
   const db = readDB();
+  if (!isShopOpen(db)) {
+    notice(req, "Cửa hàng đang tạm đóng. Tạm thời không thể thêm sản phẩm vào giỏ.");
+    return res.redirect(`/san-pham/${req.params.id}`);
+  }
   const product = db.products.find(item =>
     item.id === Number(req.params.id) && item.inventoryType === "physical"
   );
@@ -767,9 +793,14 @@ app.post("/gio-hang/cap-nhat", (req, res) => {
     item.id === productId && item.inventoryType === "physical"
   );
   const cart = getSessionCart(req.session);
+  const currentItem = cart.find(item => item.productId === productId);
   if (!product || !Number.isSafeInteger(quantity) || quantity < 1 ||
-    !cart.some(item => item.productId === productId)) {
+    !currentItem) {
     notice(req, "Sản phẩm hoặc số lượng không hợp lệ.");
+    return res.redirect("/gio-hang");
+  }
+  if (!isShopOpen(db) && quantity > currentItem.quantity) {
+    notice(req, "Cửa hàng đang tạm đóng nên không thể tăng số lượng sản phẩm.");
     return res.redirect("/gio-hang");
   }
   if (quantity > getStock(product)) {
@@ -792,6 +823,11 @@ app.post("/gio-hang/xoa/:id", (req, res) => {
 });
 
 app.post("/gio-hang/thanh-toan", auth, (req, res) => {
+  const db = readDB();
+  if (!isShopOpen(db)) {
+    notice(req, "Cửa hàng đang tạm đóng. Giỏ hàng được giữ lại để bạn thanh toán khi shop mở lại.");
+    return res.redirect("/gio-hang");
+  }
   const cart = getSessionCart(req.session);
   if (!cart.length) {
     notice(req, "Giỏ hàng đang trống.");
@@ -802,7 +838,6 @@ app.post("/gio-hang/thanh-toan", auth, (req, res) => {
     notice(req, "Vui lòng nhập tên người nhận, số điện thoại và địa chỉ giao hàng hợp lệ.");
     return res.redirect("/gio-hang");
   }
-  const db = readDB();
   const user = db.users.find(item => item.id === req.session.user.id);
   if (!user) {
     notice(req, "Không tìm thấy tài khoản. Vui lòng đăng nhập lại.");
@@ -822,6 +857,10 @@ app.post("/gio-hang/thanh-toan", auth, (req, res) => {
 
 app.post("/mua/:id", auth, (req, res) => {
   const db = readDB();
+  if (!isShopOpen(db)) {
+    notice(req, "Cửa hàng đang tạm đóng. Vui lòng quay lại sau.");
+    return res.redirect(`/san-pham/${req.params.id}`);
+  }
   const user = db.users.find(u => u.id === req.session.user.id);
   const p = db.products.find(x => x.id === Number(req.params.id) && getStock(x) > 0);
   if (!p) {
@@ -1287,6 +1326,21 @@ app.get("/admin", adminAuth, admin, (req, res) => {
       pendingTopupsAmount
     }
   });
+});
+
+app.post("/admin/shop-status", adminAuth, admin, (req, res) => {
+  const status = String(req.body.shopOpen || "");
+  if (!["on", "off"].includes(status)) {
+    notice(req, "Trạng thái cửa hàng không hợp lệ.");
+    return res.redirect("/admin");
+  }
+  const db = readDB();
+  db.shopOpen = status === "on";
+  writeDB(db);
+  notice(req, db.shopOpen
+    ? "Cửa hàng đã mở. Khách hàng có thể tiếp tục mua sắm."
+    : "Cửa hàng đã tạm đóng. Khách hàng không thể thêm giỏ hoặc thanh toán.");
+  return res.redirect("/admin");
 });
 
 app.post("/admin/steam-prices/:appId", adminAuth, admin, (req, res) => {

@@ -6,6 +6,21 @@
     <p>Quản lý sản phẩm, tồn kho, đơn hàng giao hàng và giao dịch nạp tiền.</p>
   </div>
 
+  <section class="panel admin-shop-control" aria-labelledby="admin-shop-status-title">
+    <div>
+      <div>
+        <h2 id="admin-shop-status-title">Trạng thái cửa hàng</h2>
+        <p class="admin-help">Tắt shop sẽ chặn thêm giỏ và mọi giao dịch mua mới; khách vẫn xem được sản phẩm.</p>
+      </div>
+      <span class="pill <%= shopOpen ? 'green' : '' %>"><%= shopOpen ? "SHOP ON · ĐANG MỞ" : "SHOP OFF · TẠM ĐÓNG" %></span>
+      <form method="post" action="/admin/shop-status">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="shopOpen" value="<%= shopOpen ? 'off' : 'on' %>">
+        <button class="btn <%= shopOpen ? 'btn-outline' : 'btn-emerald' %>" type="submit"><%= shopOpen ? "Tắt shop" : "Mở shop" %></button>
+      </form>
+    </div>
+  </section>
+
   <nav class="admin-nav" aria-label="Điều hướng khu quản trị" role="tablist">
     <button type="button" role="tab" aria-selected="true" data-admin-tab="overview">Tổng quan</button>
     <button type="button" role="tab" aria-selected="false" data-admin-tab="chat">Tin nhắn</button>

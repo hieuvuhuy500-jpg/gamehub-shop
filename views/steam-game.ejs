@@ -21,7 +21,9 @@
         <p class="steam-game-stock in-stock">Còn <%= stock %> tài khoản trong kho</p>
       <% } %>
 
-      <% if (price && price.available && stock > 0 && user) { %>
+      <% if (!shopOpen) { %>
+        <div class="store-closed-notice" role="status">Cửa hàng đang tạm đóng. Vui lòng quay lại sau khi shop mở lại.</div>
+      <% } else if (price && price.available && stock > 0 && user) { %>
         <% if (Number(user.balance) >= price.amount) { %>
           <form method="post" action="/steam-game/<%= game.appId %>/mua">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">

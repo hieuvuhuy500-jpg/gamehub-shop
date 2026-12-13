@@ -15,6 +15,10 @@
     <span class="store-heading-icon" aria-hidden="true">🛒</span>
   </section>
 
+  <% if(!shopOpen){ %>
+    <aside class="store-closed-notice" role="status">Cửa hàng đang tạm đóng. Giỏ hàng của bạn vẫn được giữ lại; bạn có thể thanh toán khi shop mở lại.</aside>
+  <% } %>
+
   <% if(!cartItems.length){ %>
     <section class="cart-empty">
       <span aria-hidden="true">🛒</span>
@@ -43,7 +47,7 @@
                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                     <input type="hidden" name="productId" value="<%= item.productId %>">
                     <label class="sr-only" for="cart-quantity-<%= item.productId %>">Số lượng <%= item.product.name %></label>
-                    <input id="cart-quantity-<%= item.productId %>" type="number" name="quantity" min="1" max="<%= item.stock %>" value="<%= item.quantity %>" <%= item.stock ? "" : "disabled" %>>
+                    <input id="cart-quantity-<%= item.productId %>" type="number" name="quantity" min="1" max="<%= shopOpen ? item.stock : item.quantity %>" value="<%= item.quantity %>" <%= item.stock ? "" : "disabled" %>>
                     <button class="btn btn-outline" type="submit" <%= item.stock ? "" : "disabled" %>>Cập nhật</button>
                   </form>
                   <form method="post" action="/gio-hang/xoa/<%= item.productId %>">
@@ -73,6 +77,8 @@
         <p>Phí vận chuyển sẽ được shop xác nhận khi chuẩn bị đơn.</p>
         <% if(user){ %>
           <p class="cart-wallet-balance">Số dư ví: <strong><%= money(user.balance) %></strong></p>
+        <% } %>
+        <% if(shopOpen&&user){ %>
           <form class="cart-checkout-form" method="post" action="/gio-hang/thanh-toan">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <label for="cart-recipient-name">Tên người nhận
@@ -86,11 +92,11 @@
             </label>
             <button class="btn btn-red full" type="submit">Thanh toán bằng ví</button>
           </form>
-          <a class="cart-topup-link" href="/nap-tien">Nạp tiền vào ví</a>
-        <% }else{ %>
+        <% }else if(shopOpen){ %>
           <a class="btn btn-red full" href="/dang-nhap">Đăng nhập để thanh toán</a>
           <p class="cart-login-note">Giỏ hàng sẽ được giữ lại sau khi đăng nhập.</p>
         <% } %>
+        <% if(user){ %><a class="cart-topup-link" href="/nap-tien">Nạp tiền vào ví</a><% } %>
       </aside>
     </div>
   <% } %>

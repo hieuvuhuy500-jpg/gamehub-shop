@@ -52,6 +52,7 @@ Thẻ cào vẫn bị khóa. Chỉ mở sau khi có tài khoản tại nhà cung
 ## Sản phẩm bàn phím, keycap và giao hàng
 - Danh mục cửa hàng gồm `Bàn phím`, `Keycap` và `Phụ kiện`, lần lượt tại `/ban-phim`, `/keycap` và `/phu-kien`. Lần chạy đầu tiên sẽ thêm các mẫu tham khảo với tồn kho bằng 0; shop cần xác minh giá, ảnh và số lượng thực tế trong `/admin` trước khi mở bán.
 - Trong quản trị, thêm sản phẩm cùng giá, ảnh HTTPS công khai và số lượng tồn kho thực tế. Sản phẩm trùng tên trong cùng danh mục sẽ được cộng số lượng vào kho hiện tại.
+- Tại đầu trang `/admin`, quản trị viên có thể bật hoặc tắt shop. Khi tắt, khách vẫn xem sản phẩm nhưng không thể thêm giỏ, tăng số lượng hoặc thanh toán; giỏ đang có được giữ lại đến khi shop mở lại.
 - Khách có thể thêm hàng vào giỏ kể cả khi chưa đăng nhập; giỏ được giữ khi đăng nhập. Tại trang giỏ, khách chỉnh số lượng, nhập thông tin giao hàng và thanh toán một lần bằng ví. Tồn kho và số dư được kiểm tra lại trước khi tạo đơn.
 - Nút **Mua ngay** mở đặt hàng trực tiếp cho một sản phẩm. Đơn hàng trừ tồn kho và chờ shop cập nhật trạng thái/mã vận đơn trong mục Đơn hàng tại `/admin`.
 - Khách theo dõi trạng thái và thông tin vận chuyển trong trang tài khoản. Shop có thể hủy đơn đang chờ/đang chuẩn bị; toàn bộ số lượng hàng và tiền của đơn sẽ được hoàn lại vào ví. Đơn đã vận chuyển không thể lùi trạng thái hoặc hủy để hoàn tiền. Nạp ví VNPay/SePay vẫn yêu cầu cấu hình merchant/webhook HTTPS như các mục phía trên.

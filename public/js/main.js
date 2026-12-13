@@ -185,20 +185,26 @@ if (catalogSearchInput && searchSuggestions && catalogSearchWrap) {
 const themeToggle = document.querySelector("#theme-toggle");
 if (themeToggle) {
   const themeKey = "gamehub-theme";
+  let themeTransitionTimeout;
   const updateThemeButton = () => {
     const isDark = document.documentElement.dataset.theme === "dark";
     themeToggle.setAttribute("aria-pressed", String(isDark));
     themeToggle.setAttribute("aria-label", isDark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối");
     themeToggle.title = isDark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối";
-    themeToggle.querySelector(".theme-icon").textContent = isDark ? "☀️" : "🌙";
-    themeToggle.querySelector(".theme-label").textContent = isDark ? "Sáng" : "Tối";
+    themeToggle.querySelector(".theme-icon").textContent = isDark ? "🌙" : "☀️";
+    themeToggle.querySelector(".theme-label").textContent = isDark ? "Tối" : "Sáng";
   };
 
   updateThemeButton();
   themeToggle.addEventListener("click", () => {
     const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.classList.add("theme-transitioning");
     document.documentElement.dataset.theme = nextTheme;
     updateThemeButton();
+    window.clearTimeout(themeTransitionTimeout);
+    themeTransitionTimeout = window.setTimeout(() => {
+      document.documentElement.classList.remove("theme-transitioning");
+    }, 350);
     try {
       localStorage.setItem(themeKey, nextTheme);
     } catch (error) {
