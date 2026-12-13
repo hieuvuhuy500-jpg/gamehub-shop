@@ -9,19 +9,43 @@
       <p><%= product.description %></p>
       <div class="price-big"><%= money(product.price) %></div>
       <p class="stock-status <%= product.stock>0?'in-stock':'out-of-stock' %>">
-        <%= product.stock>0?`Còn ${product.stock} sản phẩm`:"Tạm hết hàng" %>
+        <%= product.stock>0?`Còn ${product.stock} sản phẩm`:"Sắp mở bán / tạm hết hàng" %>
       </p>
-      <div class="safe-note">Thông tin tài khoản được giao riêng trong trang tài khoản sau khi mua thành công. Hãy đổi mật khẩu ngay sau khi nhận.</div>
-      <% if(product.stock>0&&user){ %>
-        <form method="post" action="/mua/<%= product.id %>">
-          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <button class="btn btn-red full" type="submit">Mua bằng số dư ví</button>
-        </form>
-        <a class="btn btn-outline full" href="/nap-tien">Nạp tiền vào ví</a>
-      <% }else if(product.stock>0){ %>
-        <a class="btn btn-red full" href="/dang-nhap">Đăng nhập để mua</a>
+      <% if(product.inventoryType === "physical"){ %>
+        <div class="safe-note">Đơn hàng được thanh toán từ ví. Shop sẽ xác nhận và cập nhật trạng thái giao hàng trong trang tài khoản của bạn.</div>
+        <% if(product.stock>0&&user){ %>
+          <form class="physical-order-form" method="post" action="/mua/<%= product.id %>">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <label for="recipient-name">Tên người nhận
+              <input id="recipient-name" name="recipientName" value="<%= user.name %>" required minlength="2" maxlength="80" autocomplete="name">
+            </label>
+            <label for="recipient-phone">Số điện thoại
+              <input id="recipient-phone" name="phone" type="tel" required minlength="8" maxlength="20" pattern="\+?[0-9\s()-]{8,20}" autocomplete="tel">
+            </label>
+            <label for="recipient-address">Địa chỉ giao hàng
+              <textarea id="recipient-address" name="address" rows="3" required minlength="8" maxlength="250" autocomplete="street-address"></textarea>
+            </label>
+            <button class="btn btn-red full" type="submit">Đặt hàng · <%= money(product.price) %></button>
+          </form>
+          <a class="btn btn-outline full" href="/nap-tien">Nạp tiền vào ví</a>
+        <% }else if(product.stock>0){ %>
+          <a class="btn btn-red full" href="/dang-nhap">Đăng nhập để đặt hàng</a>
+        <% }else{ %>
+          <a class="btn btn-outline full" href="/">Xem sản phẩm khác</a>
+        <% } %>
       <% }else{ %>
-        <a class="btn btn-outline full" href="/">Xem sản phẩm khác</a>
+        <div class="safe-note">Thông tin tài khoản số đã mua được giao riêng trong trang tài khoản. Hãy đổi mật khẩu ngay sau khi nhận.</div>
+        <% if(product.stock>0&&user){ %>
+          <form method="post" action="/mua/<%= product.id %>">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="btn btn-red full" type="submit">Mua bằng số dư ví</button>
+          </form>
+          <a class="btn btn-outline full" href="/nap-tien">Nạp tiền vào ví</a>
+        <% }else if(product.stock>0){ %>
+          <a class="btn btn-red full" href="/dang-nhap">Đăng nhập để mua</a>
+        <% }else{ %>
+          <a class="btn btn-outline full" href="/">Xem sản phẩm khác</a>
+        <% } %>
       <% } %>
     </div>
   </div>

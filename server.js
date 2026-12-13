@@ -69,17 +69,63 @@ const { readDB, writeDB } = storage;
 const aiRateLimits = new Map();
 const AI_RATE_WINDOW_MS = 10 * 60 * 1000;
 const AI_RATE_MAX_REQUESTS = 20;
-const getStock = product => (Array.isArray(product.accounts) ? product.accounts.length : 0);
+const getStock = product => product.inventoryType === "physical"
+  ? Math.max(0, Number(product.stock) || 0)
+  : (Array.isArray(product.accounts) ? product.accounts.length : 0);
 const getSteamAccountStock = (db, appId) => {
   const inventory = db.steamAccountInventory.find(item => item.appId === appId);
   return Array.isArray(inventory?.accounts) ? inventory.accounts.length : 0;
 };
 const STORE_SERVICES = [
-  { name: "Giftcard", slug: "gift-card", icon: "🎁", description: "Thẻ quà tặng và mã game" },
-  { name: "Nạp Game", slug: "topup", icon: "⚡", description: "Nạp vật phẩm và tiền tệ trong game" },
-  { name: "Cày Thuê", slug: "boosting", icon: "🏆", description: "Dịch vụ hỗ trợ tiến độ game" }
+  { name: "Bàn phím", slug: "ban-phim", icon: "⌨️", description: "Bàn phím cơ dành cho góc máy và phong cách gõ của bạn" },
+  { name: "Keycap", slug: "keycap", icon: "🎨", description: "Bộ keycap nhiều chất liệu, profile và phối màu" },
+  { name: "Phụ kiện", slug: "phu-kien", icon: "✨", description: "Switch, kê tay và phụ kiện hoàn thiện góc setup" }
 ];
 const DEFAULT_GAME_CATEGORIES = STORE_SERVICES.map(service => service.name);
+const SAMPLE_KEYBOARD_PRODUCTS = [
+  {
+    game: "Bàn phím",
+    name: "Keychron K2 Pro",
+    description: "Bàn phím cơ layout 75%, kết nối đa thiết bị. Giá và tồn kho cần được shop xác nhận trước khi mở bán.",
+    image: "https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=960&q=85",
+    price: 2690000
+  },
+  {
+    game: "Bàn phím",
+    name: "AULA F75 Wireless",
+    description: "Bàn phím cơ compact 75%, gợi ý cho góc làm việc gọn gàng. Giá và tồn kho cần được shop xác nhận trước khi mở bán.",
+    image: "https://images.unsplash.com/photo-1595225476474-87563907a212?auto=format&fit=crop&w=960&q=85",
+    price: 1590000
+  },
+  {
+    game: "Bàn phím",
+    name: "Akko 5075B Plus",
+    description: "Bàn phím cơ layout 75%, dễ phối cùng bộ keycap cá tính. Giá và tồn kho cần được shop xác nhận trước khi mở bán.",
+    image: "https://images.unsplash.com/photo-1618384887929-16ec33fab9ef?auto=format&fit=crop&w=960&q=85",
+    price: 1990000
+  },
+  {
+    game: "Keycap",
+    name: "Keycap PBT Cherry Retro",
+    description: "Bộ keycap PBT phối màu retro, profile Cherry. Giá và tồn kho cần được shop xác nhận trước khi mở bán.",
+    image: "https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=960&q=85",
+    price: 690000
+  },
+  {
+    game: "Keycap",
+    name: "Keycap PBT MOA Sakura",
+    description: "Bộ keycap tông hồng hoa anh đào, profile MOA. Giá và tồn kho cần được shop xác nhận trước khi mở bán.",
+    image: "https://images.unsplash.com/photo-1595225476474-87563907a212?auto=format&fit=crop&w=960&q=85",
+    price: 790000
+  },
+  {
+    game: "Phụ kiện",
+    name: "Switch Gateron Yellow Pro",
+    description: "Switch linear dùng để thay thế hoặc tinh chỉnh cảm giác gõ. Giá và tồn kho cần được shop xác nhận trước khi mở bán.",
+    image: "https://images.unsplash.com/photo-1618384887929-16ec33fab9ef?auto=format&fit=crop&w=960&q=85",
+    price: 250000
+  }
+];
 const normalizeGameName = name =>
   String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const isStoreServiceCategory = name =>
@@ -164,6 +210,23 @@ async function seed() {
       balance: 0,
       createdAt: new Date().toISOString()
     });
+    changed = true;
+  }
+  if (!db.products.some(product =>
+    product.inventoryType === "physical" && isStoreServiceCategory(product.game)
+  )) {
+    SAMPLE_KEYBOARD_PRODUCTS.forEach((product, index) => {
+      db.products.push({
+        id: Date.now() + index,
+        ...product,
+        inventoryType: "physical",
+        stock: 0,
+        accounts: [],
+        status: "sold",
+        createdAt: new Date().toISOString()
+      });
+    });
+    STORE_SERVICES.forEach(service => rememberGameCategory(db, service.name));
     changed = true;
   }
   if (changed) writeDB(db);
@@ -304,7 +367,9 @@ const renderCatalog = (req, res, routeGame = "") => {
   const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 100) : "";
   const requestedGame = routeGame || (typeof req.query.game === "string" ? req.query.game : "");
   const allProducts = db.products.map(p => ({ ...p, stock: getStock(p) }));
-  const publicProducts = allProducts.filter(product => isStoreServiceCategory(product.game));
+  const publicProducts = allProducts.filter(product =>
+    product.inventoryType === "physical" && isStoreServiceCategory(product.game)
+  );
   const knownCategories = getGameCategories(DEFAULT_GAME_CATEGORIES);
   const game = knownCategories.find(category => normalizeGameName(category.name) === normalizeGameName(requestedGame))?.name || requestedGame;
 
@@ -320,13 +385,13 @@ const renderCatalog = (req, res, routeGame = "") => {
     name: service.name,
     label: service.name,
     productCount: publicProducts.filter(product =>
-      product.stock > 0 && normalizeGameName(product.game) === normalizeGameName(service.name)
+      normalizeGameName(product.game) === normalizeGameName(service.name)
     ).length,
     selected: normalizeGameName(game) === normalizeGameName(service.name),
     href: `/${service.slug}${q ? `?q=${encodeURIComponent(q)}` : ""}`
   }));
 
-  let products = publicProducts.filter(p => p.stock > 0);
+  let products = publicProducts;
   if (q) products = products.filter(p => (p.name + " " + p.game + " " + p.description).toLowerCase().includes(q.toLowerCase()));
   if (game) products = products.filter(p => normalizeGameName(p.game) === normalizeGameName(game));
 
@@ -336,7 +401,7 @@ const renderCatalog = (req, res, routeGame = "") => {
     steamGames: game === "Giftcard" ? STEAM_GAMES : [],
     q,
     game,
-    catalogTitle: game ? `${game} - Dịch vụ game` : "Cửa hàng dịch vụ game",
+    catalogTitle: game ? `${game} - Bàn phím & Keycap` : "Cửa hàng bàn phím & Keycap",
     catalogAction: game
       ? categories.find(category => category.selected)?.href.split("?")[0] || `/game/${encodeURIComponent(game)}`
       : "/",
@@ -347,9 +412,12 @@ const renderCatalog = (req, res, routeGame = "") => {
 
 app.get("/", (req, res) => renderCatalog(req, res));
 app.get("/game/:game", (req, res) => renderCatalog(req, res, req.params.game));
-app.get("/gift-card", (req, res) => renderCatalog(req, res, "Giftcard"));
-app.get("/topup", (req, res) => renderCatalog(req, res, "Nạp Game"));
-app.get("/boosting", (req, res) => renderCatalog(req, res, "Cày Thuê"));
+app.get("/ban-phim", (req, res) => renderCatalog(req, res, "Bàn phím"));
+app.get("/keycap", (req, res) => renderCatalog(req, res, "Keycap"));
+app.get("/phu-kien", (req, res) => renderCatalog(req, res, "Phụ kiện"));
+app.get("/gift-card", (req, res) => res.redirect(301, "/ban-phim"));
+app.get("/topup", (req, res) => res.redirect(301, "/keycap"));
+app.get("/boosting", (req, res) => res.redirect(301, "/phu-kien"));
 
 app.get("/steam-game/:appId", (req, res) => {
   const game = getSteamGame(req.params.appId);
@@ -432,7 +500,7 @@ app.post("/steam-game/:appId/mua", auth, (req, res) => {
 app.get("/san-pham/:id", (req, res) => {
   const db = readDB();
   const product = db.products.find(p => p.id === Number(req.params.id));
-  if (!product || getStock(product) === 0) {
+  if (!product || (getStock(product) === 0 && product.inventoryType !== "physical")) {
     return res.status(404).render("message", {
       title: "Không tìm thấy",
       message: "Sản phẩm hiện không có tài khoản trong kho."
@@ -510,7 +578,7 @@ app.get("/tai-khoan", auth, (req, res) => {
   const user = db.users.find(u => u.id === req.session.user.id);
   if (!user) return res.redirect("/dang-nhap");
   const orders = db.orders
-    .filter(o => o.userId === user.id && o.delivery)
+    .filter(o => o.userId === user.id)
     .reverse()
     .map(order => ({
       ...order,
@@ -582,6 +650,37 @@ app.post("/mua/:id", auth, (req, res) => {
   if (!p) {
     notice(req, "Sản phẩm hiện không khả dụng.");
     return res.redirect("/");
+  }
+  if (p.inventoryType === "physical") {
+    const recipientName = String(req.body.recipientName || "").trim();
+    const phone = String(req.body.phone || "").trim();
+    const address = String(req.body.address || "").trim();
+    if (recipientName.length < 2 || recipientName.length > 80 ||
+      !/^\+?[0-9\s()-]{8,20}$/.test(phone) ||
+      address.length < 8 || address.length > 250) {
+      notice(req, "Vui lòng nhập tên người nhận, số điện thoại và địa chỉ giao hàng hợp lệ.");
+      return res.redirect(`/san-pham/${p.id}`);
+    }
+    if (user.balance < p.price) {
+      notice(req, "Số dư chưa đủ. Hãy nạp tiền vào ví rồi quay lại đặt hàng.");
+      return res.redirect("/nap-tien");
+    }
+    p.stock -= 1;
+    p.status = p.stock > 0 ? "available" : "sold";
+    user.balance -= p.price;
+    db.orders.push({
+      id: Date.now(),
+      userId: user.id,
+      productId: p.id,
+      productName: p.name,
+      price: p.price,
+      status: "pending",
+      shipping: { recipientName, phone, address },
+      createdAt: new Date().toISOString()
+    });
+    writeDB(db);
+    notice(req, "Đặt hàng thành công. Shop sẽ xác nhận và cập nhật trạng thái giao hàng trong trang tài khoản.");
+    return res.redirect("/tai-khoan");
   }
   if (user.balance < p.price) {
     notice(req, "Số dư chưa đủ. Hãy tạo yêu cầu nạp tiền.");
@@ -924,7 +1023,7 @@ app.post("/api/ai/chat", async (req, res) => {
       },
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
-        instructions: "Bạn là trợ lý thân thiện của GTN Gaming Store. Trả lời câu hỏi tổng quát bằng tiếng Việt khi phù hợp. Không khẳng định trạng thái thanh toán, số dư, tồn kho hoặc giao dịch nếu không có dữ liệu xác minh; hướng dẫn khách kiểm tra tài khoản hoặc liên hệ hỗ trợ. Không yêu cầu người dùng gửi mật khẩu, mã xác thực, thông tin ngân hàng hoặc khóa API. Nếu không chắc chắn, hãy nói rõ giới hạn thay vì bịa đặt.",
+        instructions: "Bạn là trợ lý thân thiện của GTN Keyboard Shop, chuyên hỗ trợ câu hỏi về bàn phím cơ, keycap và phụ kiện. Trả lời bằng tiếng Việt khi phù hợp. Không khẳng định giá, trạng thái thanh toán, tồn kho hoặc giao dịch nếu không có dữ liệu xác minh; hướng dẫn khách kiểm tra trang sản phẩm hoặc liên hệ shop. Không yêu cầu người dùng gửi mật khẩu, mã xác thực, thông tin ngân hàng hoặc khóa API. Nếu không chắc chắn, hãy nói rõ giới hạn thay vì bịa đặt.",
         input: messages,
         max_output_tokens: 500,
         store: false
@@ -964,7 +1063,10 @@ app.get("/admin", adminAuth, admin, (req, res) => {
   const categories = getGameCategories([...savedGameCategories(db), ...db.products.map(product => product.game)]).map(category => ({
     ...category,
     stock: db.products
-      .filter(product => normalizeGameName(product.game) === normalizeGameName(category.name))
+      .filter(product =>
+        product.inventoryType === "physical" &&
+        normalizeGameName(product.game) === normalizeGameName(category.name)
+      )
       .reduce((total, product) => total + getStock(product), 0),
     href: `/admin?game=${encodeURIComponent(category.name)}`
   }));
@@ -1007,16 +1109,18 @@ app.get("/admin", adminAuth, admin, (req, res) => {
       role: user.role,
       balance: user.balance
     })),
-    orders: db.orders.filter(order => order.delivery).slice().reverse(),
+    orders: db.orders.slice().reverse(),
     topups,
     pendingTopups,
     steamAccountCount,
     stats: {
-      products: db.products.length,
-      inventory: db.products.reduce((total, p) => total + getStock(p), 0),
+      products: db.products.filter(product => product.inventoryType === "physical").length,
+      inventory: db.products
+        .filter(product => product.inventoryType === "physical")
+        .reduce((total, product) => total + getStock(product), 0),
       users: customers.length,
-      orders: db.orders.filter(order => order.delivery).length,
-      revenue: db.orders.filter(order => order.delivery).reduce((sum, order) => sum + order.price, 0),
+      orders: db.orders.length,
+      revenue: db.orders.reduce((sum, order) => sum + order.price, 0),
       pendingTopupsCount: pendingTopups.length,
       pendingTopupsAmount
     }
@@ -1100,31 +1204,30 @@ app.post("/admin/san-pham", adminAuth, admin, (req, res) => {
   const price = Number(req.body.price);
   const db = readDB();
 
-  let accounts;
-  try {
-    accounts = parseAccountEntries(req.body.accounts).map(account => encryptAccount(account));
-  } catch (error) {
-    notice(req, error.message);
-    return res.redirect("/admin");
-  }
+  const stock = Number(req.body.stock);
 
   if (!game || game.length > 60 || !name || name.length > 120 || description.length > 1000 || image.length > 500 ||
-    !Number.isInteger(price) || price < 1000 || price > 50000000) {
+    !Number.isInteger(price) || price < 1000 || price > 50000000 ||
+    !Number.isInteger(stock) || stock < 0 || stock > 100000) {
     notice(req, "Vui lòng nhập danh mục, tên, giá và thông tin sản phẩm hợp lệ.");
     return res.redirect("/admin");
   }
 
   const existingProduct = findMatchingProduct(db.products, game, name);
   if (existingProduct) {
-    if (!accounts.length) {
-      notice(req, "Sản phẩm cùng tên và danh mục đã có. Hãy nhập tài khoản để bổ sung kho, hoặc chỉnh sửa sản phẩm hiện có.");
+    if (existingProduct.inventoryType !== "physical") {
+      notice(req, "Tên sản phẩm này đang được dùng cho mặt hàng cũ. Hãy chọn tên khác để tạo sản phẩm vật lý.");
       return res.redirect(`/admin?game=${encodeURIComponent(existingProduct.game)}`);
     }
     rememberGameCategory(db, game);
     const previousStock = getStock(existingProduct);
-    const totalStock = appendAccounts(existingProduct, accounts);
+    if (stock > 100000 - previousStock) {
+      notice(req, "Tổng tồn kho không được vượt quá 100.000 sản phẩm.");
+      return res.redirect(`/admin?game=${encodeURIComponent(existingProduct.game)}`);
+    }
+    existingProduct.stock = previousStock + stock;
     writeDB(db);
-    notice(req, `Đã thêm ${accounts.length} tài khoản vào sản phẩm hiện có; giữ nguyên ${previousStock} tài khoản cũ (${totalStock} tài khoản trong kho). Thông tin sản phẩm cũ không thay đổi.`);
+    notice(req, `Đã bổ sung ${stock} sản phẩm vào kho; tồn kho hiện tại là ${existingProduct.stock}.`);
     return res.redirect(`/admin?game=${encodeURIComponent(existingProduct.game)}`);
   }
 
@@ -1136,12 +1239,14 @@ app.post("/admin/san-pham", adminAuth, admin, (req, res) => {
     description,
     image,
     price,
-    accounts,
-    status: accounts.length > 0 ? "available" : "sold",
+    inventoryType: "physical",
+    stock,
+    accounts: [],
+    status: stock > 0 ? "available" : "sold",
     createdAt: new Date().toISOString()
   });
   writeDB(db);
-  notice(req, "Đã thêm sản phẩm.");
+  notice(req, "Đã thêm sản phẩm vào cửa hàng.");
   res.redirect(`/admin?game=${encodeURIComponent(game)}`);
 });
 
@@ -1158,27 +1263,88 @@ app.post("/admin/san-pham/:id/cap-nhat", adminAuth, admin, (req, res) => {
   const image = String(req.body.image || "").trim();
   const price = Number(req.body.price);
 
-  let accounts;
-  try {
-    accounts = parseAccountEntries(req.body.accounts).map(account => encryptAccount(account));
-  } catch (error) {
-    notice(req, error.message);
-    return res.redirect("/admin");
-  }
+  const stockToAdd = Number(req.body.stockToAdd);
 
   if (!game || game.length > 60 || !name || name.length > 120 || description.length > 1000 || image.length > 500 ||
-    !Number.isInteger(price) || price < 1000 || price > 50000000) {
+    !Number.isInteger(price) || price < 1000 || price > 50000000 ||
+    (req.body.inventoryType === "physical" && (!Number.isInteger(stockToAdd) || stockToAdd < 0 || stockToAdd > 100000))) {
     notice(req, "Thông tin sản phẩm không hợp lệ.");
     return res.redirect("/admin");
   }
 
   rememberGameCategory(db, product.game);
   rememberGameCategory(db, game);
-  appendAccounts(product, accounts);
+  if (req.body.inventoryType === "physical") {
+    if (product.inventoryType !== "physical") product.stock = 0;
+    if (stockToAdd > 100000 - getStock(product)) {
+      notice(req, "Tổng tồn kho không được vượt quá 100.000 sản phẩm.");
+      return res.redirect(`/admin?game=${encodeURIComponent(product.game)}`);
+    }
+    product.stock += stockToAdd;
+    product.inventoryType = "physical";
+    product.status = product.stock > 0 ? "available" : "sold";
+  } else {
+    let accounts;
+    try {
+      accounts = parseAccountEntries(req.body.accounts).map(account => encryptAccount(account));
+    } catch (error) {
+      notice(req, error.message);
+      return res.redirect("/admin");
+    }
+    appendAccounts(product, accounts);
+  }
   Object.assign(product, { game, name, description, image, price });
   writeDB(db);
-  notice(req, "Đã cập nhật sản phẩm và mã hàng đã được mã hóa.");
+  notice(req, "Đã cập nhật sản phẩm và tồn kho.");
   res.redirect(`/admin?game=${encodeURIComponent(game)}`);
+});
+
+app.post("/admin/don-hang/:id/cap-nhat", adminAuth, admin, (req, res) => {
+  const db = readDB();
+  const order = db.orders.find(item => String(item.id) === req.params.id);
+  if (!order || !order.shipping) {
+    notice(req, "Không tìm thấy đơn hàng giao tận nơi.");
+    return res.redirect("/admin");
+  }
+  const status = String(req.body.status || "");
+  const trackingNumber = String(req.body.trackingNumber || "").trim();
+  if (!["pending", "processing", "shipped", "completed", "cancelled"].includes(status) || trackingNumber.length > 100) {
+    notice(req, "Trạng thái hoặc mã vận đơn không hợp lệ.");
+    return res.redirect("/admin#orders");
+  }
+  const statusProgress = { pending: 0, processing: 1, shipped: 2, completed: 3 };
+  if (status !== "cancelled" &&
+    (statusProgress[order.status] === undefined || statusProgress[status] < statusProgress[order.status])) {
+    notice(req, "Không thể đưa trạng thái đơn hàng quay lại bước trước.");
+    return res.redirect("/admin#orders");
+  }
+  if (status === "cancelled") {
+    if (!["pending", "processing"].includes(order.status)) {
+      notice(req, "Chỉ có thể hủy đơn đang chờ xác nhận hoặc đang chuẩn bị.");
+      return res.redirect("/admin#orders");
+    }
+    const product = db.products.find(item => item.id === order.productId && item.inventoryType === "physical");
+    const customer = db.users.find(item => item.id === order.userId);
+    const price = Number(order.price);
+    const balance = Number(customer?.balance);
+    if (!product || !customer || !Number.isSafeInteger(price) || price <= 0 ||
+      !Number.isSafeInteger(balance) || balance < 0 || !Number.isSafeInteger(balance + price) ||
+      getStock(product) >= 100000) {
+      notice(req, "Không thể hủy đơn do thông tin đơn hàng, khách hàng hoặc tồn kho không hợp lệ.");
+      return res.redirect("/admin#orders");
+    }
+    product.stock = getStock(product) + 1;
+    product.status = "available";
+    customer.balance = balance + price;
+    order.cancelledAt = new Date().toISOString();
+    order.refundedToWallet = price;
+  }
+  order.status = status;
+  order.trackingNumber = trackingNumber;
+  order.updatedAt = new Date().toISOString();
+  writeDB(db);
+  notice(req, `Đã cập nhật trạng thái đơn hàng #${order.id}.`);
+  return res.redirect("/admin#orders");
 });
 
 app.post("/admin/san-pham/:id/xoa", adminAuth, admin, (req, res) => {
@@ -1388,10 +1554,10 @@ storage.initStorage()
   .then(() => seed())
   .then(() => {
     serverInstance = app.listen(PORT, "0.0.0.0", () => {
-      console.log(`GTN GAMING SHOP dang chay tai port ${PORT} (cloudBackup=${storage.cloudEnabled})`);
+      console.log(`GTN KEYBOARD SHOP dang chay tai port ${PORT} (cloudBackup=${storage.cloudEnabled})`);
     });
   })
   .catch(error => {
-    console.error("GTN GAMING SHOP failed to start.", error);
+    console.error("GTN KEYBOARD SHOP failed to start.", error);
     process.exitCode = 1;
   });

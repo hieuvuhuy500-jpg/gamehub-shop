@@ -3,7 +3,7 @@
   <div class="page-title">
     <span class="eyebrow red">CONTROL CENTER</span>
     <h1>Quản trị hệ thống</h1>
-    <p>Quản lý danh mục, kho tài khoản, đơn hàng và giao dịch nạp tiền.</p>
+    <p>Quản lý sản phẩm, tồn kho, đơn hàng giao hàng và giao dịch nạp tiền.</p>
   </div>
 
   <nav class="admin-nav" aria-label="Điều hướng khu quản trị" role="tablist">
@@ -17,11 +17,10 @@
 
   <div class="stats admin-stats admin-tab-panel" data-admin-panel="overview" id="admin-overview">
     <div class="stat"><small>Mặt hàng</small><strong><%= stats.products %></strong></div>
-    <div class="stat"><small>Tài khoản còn kho</small><strong><%= stats.inventory %></strong></div>
+    <div class="stat"><small>Sản phẩm còn kho</small><strong><%= stats.inventory %></strong></div>
     <div class="stat"><small>Thành viên</small><strong><%= stats.users %></strong></div>
     <div class="stat"><small>Đơn hàng</small><strong><%= stats.orders %></strong></div>
     <div class="stat"><small>Doanh thu</small><strong><%= money(stats.revenue) %></strong></div>
-    <div class="stat"><small>Tài khoản Steam còn kho</small><strong><%= steamAccountCount %></strong></div>
   </div>
 
   <section class="panel admin-tab-panel" data-admin-panel="chat" id="admin-chat-box">
@@ -91,12 +90,12 @@
 
   <section class="panel admin-tab-panel" data-admin-panel="inventory" id="admin-inventory">
     <h2>Danh mục và tồn kho</h2>
-    <p class="admin-help">Tồn kho được tính từ số tài khoản đã nhập mã hóa. Danh mục game vẫn được giữ lại sau khi xóa sản phẩm để bạn có thể thêm hàng sau.</p>
+    <p class="admin-help">Tồn kho là số lượng sản phẩm vật lý có thể bán. Các danh mục dữ liệu cũ vẫn được giữ để tra cứu.</p>
     <% if(categories.length){ %>
       <div class="admin-category-list">
-        <a class="<%= !selectedGame?'active':'' %>" href="/admin"><strong>Tất cả game</strong><span><%= stats.products %> sản phẩm · <%= stats.inventory %> tài khoản</span></a>
+        <a class="<%= !selectedGame?'active':'' %>" href="/admin"><strong>Tất cả sản phẩm</strong><span><%= stats.products %> sản phẩm · <%= stats.inventory %> sản phẩm còn kho</span></a>
         <% categories.forEach(category=>{ %>
-          <a class="<%= selectedGame===category.name?'active':'' %>" href="<%= category.href %>"><strong><%= category.label %></strong><span><%= category.stock %> tài khoản</span></a>
+          <a class="<%= selectedGame===category.name?'active':'' %>" href="<%= category.href %>"><strong><%= category.label %></strong><span><%= category.stock %> sản phẩm còn kho</span></a>
         <% }) %>
       </div>
     <% }else{ %><p class="empty">Chưa có danh mục có hàng.</p><% } %>
@@ -104,15 +103,16 @@
 
   <section class="panel admin-tab-panel" data-admin-panel="inventory">
     <h2>Thêm sản phẩm</h2>
-    <p class="admin-help">Nhập mỗi tài khoản theo dòng <code>tên đăng nhập|mật khẩu</code>. Nếu cùng tên sản phẩm và danh mục đã có, tài khoản mới sẽ được cộng vào kho hiện tại; kho và thông tin cũ được giữ nguyên. Sản phẩm khác tên sẽ được tạo riêng. Dữ liệu được mã hóa trước khi lưu và chỉ giao cho khách sau khi mua.</p>
+    <p class="admin-help">Thêm bàn phím, keycap hoặc phụ kiện cùng giá, ảnh và số lượng thực tế. Đơn hàng đã thanh toán sẽ giữ tồn kho và chờ shop xác nhận giao hàng.</p>
     <form class="admin-form" method="post" action="/admin/san-pham">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <label>Danh mục / dịch vụ<input name="game" value="<%= selectedGame %>" list="product-categories" required maxlength="60" placeholder="Giftcard"></label>
+      <label>Danh mục<input name="game" value="<%= selectedGame %>" list="product-categories" required maxlength="60" placeholder="Bàn phím"></label>
       <datalist id="product-categories">
         <% categories.forEach(category=>{ %><option value="<%= category.name %>"></option><% }) %>
       </datalist>
       <label>Tên sản phẩm<input name="name" required maxlength="120"></label>
       <label>Giá (VNĐ)<input name="price" type="number" min="1000" max="50000000" required></label>
+      <label>Số lượng tồn kho<input name="stock" type="number" min="0" max="100000" value="0" required></label>
       <label class="wide admin-image-field">Link ảnh
         <input name="image" maxlength="500" placeholder="Dán link ảnh công khai" data-image-preview-input>
         <small class="admin-image-help">Ảnh cần mở trực tiếp được và cho phép nhúng; link trang chia sẻ hoặc trang web thường không dùng làm link ảnh được.</small>
@@ -120,8 +120,7 @@
         <img class="admin-image-preview" src="/images/gamehub-placeholder.svg" alt="Xem trước ảnh sản phẩm" data-image-preview hidden>
       </label>
       <label class="wide">Mô tả<input name="description" maxlength="1000"></label>
-      <label class="wide">Tên đăng nhập và mật khẩu tài khoản (mỗi dòng: tài khoản|mật khẩu)<textarea name="accounts" rows="5" maxlength="80000" placeholder="email@example.com|mat-khau"></textarea></label>
-      <button class="btn btn-red" type="submit">Thêm sản phẩm / cộng kho</button>
+      <button class="btn btn-red" type="submit">Thêm sản phẩm</button>
     </form>
   </section>
 
@@ -148,10 +147,15 @@
                     <img class="admin-image-preview" src="/images/gamehub-placeholder.svg" alt="Xem trước ảnh sản phẩm" data-image-preview hidden>
                   </label>
                   <label class="wide">Mô tả<input name="description" value="<%= p.description %>" maxlength="1000"></label>
-                  <label class="wide">Thêm tài khoản/mật khẩu vào kho (mỗi dòng: tài khoản|mật khẩu)<textarea name="accounts" rows="3" maxlength="80000" placeholder="email@example.com|mat-khau"></textarea></label>
-                  <button class="btn btn-small btn-red" type="submit">Lưu / thêm kho</button>
+                  <% if(p.inventoryType === "physical"){ %>
+                    <input type="hidden" name="inventoryType" value="physical">
+                    <label class="wide">Bổ sung số lượng tồn kho<input name="stockToAdd" type="number" min="0" max="100000" value="0" required></label>
+                  <% }else{ %>
+                    <label class="wide">Kho tài khoản cũ (mỗi dòng: tài khoản|mật khẩu)<textarea name="accounts" rows="3" maxlength="80000" placeholder="Chỉ dùng để quản lý dữ liệu số cũ"></textarea></label>
+                  <% } %>
+                  <button class="btn btn-small btn-red" type="submit">Lưu thay đổi</button>
                 </form>
-                <small class="admin-status">Còn <%= p.stock %> tài khoản</small>
+                <small class="admin-status">Còn <%= p.stock %> sản phẩm</small>
               </td>
               <td>
                 <form method="post" action="/admin/san-pham/<%= p.id %>/xoa" onsubmit="return confirm('Xóa sản phẩm này?')">
@@ -167,45 +171,6 @@
     </div>
   </section>
 
-  <section class="panel admin-tab-panel" data-admin-panel="inventory" id="admin-steam-account-inventory">
-    <h2>Kho tài khoản game Steam</h2>
-    <p class="admin-help">Mỗi đơn bán một bộ Gmail và tài khoản Steam có game tương ứng. Nhập giá riêng bằng VNĐ cho từng game; giá được trừ từ ví khách khi mua.</p>
-    <div class="table-wrap">
-      <table class="steam-admin-prices">
-        <thead><tr><th>Game</th><th>Tài khoản còn trong kho</th><th>Giá bán</th></tr></thead>
-        <tbody>
-          <% steamGames.forEach(game => { %>
-            <tr>
-              <td><%= game.title %></td>
-              <td><%= game.stock %></td>
-              <td>
-                <form class="steam-admin-price-form" method="post" action="/admin/steam-prices/<%= game.appId %>">
-                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                  <label class="sr-only" for="steam-price-<%= game.appId %>">Giá bán <%= game.title %></label>
-                  <input id="steam-price-<%= game.appId %>" type="number" name="price" min="1000" max="50000000" step="1" value="<%= game.price || '' %>" placeholder="Chưa đặt giá" required>
-                  <button class="btn btn-small btn-red" type="submit">Lưu giá</button>
-                </form>
-              </td>
-            </tr>
-          <% }) %>
-        </tbody>
-      </table>
-    </div>
-    <p class="admin-help">Mỗi dòng là một tài khoản riêng theo định dạng <code>gmail|mật khẩu Gmail|tài khoản Steam|mật khẩu Steam</code>. Dữ liệu được mã hóa trước khi lưu và giao cho khách sau khi thanh toán.</p>
-    <form class="admin-form" method="post" action="/admin/steam-accounts">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <label>Game Steam
-        <select name="appId" required>
-          <option value="">Chọn game</option>
-          <% steamGames.forEach(game => { %><option value="<%= game.appId %>"><%= game.title %> · còn <%= game.stock %> tài khoản</option><% }) %>
-        </select>
-      </label>
-      <label class="wide">Tài khoản Gmail + Steam (mỗi dòng một bộ)
-        <textarea name="accounts" rows="5" maxlength="100000" required placeholder="gmail@gmail.com|matkhau-gmail|tai-khoan-steam|matkhau-steam"></textarea>
-      </label>
-      <button class="btn btn-red" type="submit">Thêm tài khoản vào kho</button>
-    </form>
-  </section>
 
   <section class="panel admin-tab-panel" data-admin-panel="topups">
     <h2>Giao dịch nạp tiền</h2>
@@ -230,13 +195,37 @@
   </section>
 
   <section class="panel admin-tab-panel" data-admin-panel="orders">
-    <h2>Đơn hàng</h2>
+    <h2 id="orders">Đơn hàng và giao hàng</h2>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Mã</th><th>Sản phẩm</th><th>Giá</th><th>Trạng thái</th><th>Ngày</th></tr></thead>
+        <thead><tr><th>Mã</th><th>Sản phẩm</th><th>Người nhận</th><th>Giá</th><th>Trạng thái / vận đơn</th><th>Ngày</th></tr></thead>
         <tbody>
-          <% orders.forEach(o=>{ %><tr><td>#<%= o.id %></td><td><%= o.productName %></td><td><%= money(o.price) %></td><td><%= o.status %></td><td><%= new Date(o.createdAt).toLocaleDateString("vi-VN") %></td></tr><% }) %>
-          <% if(!orders.length){ %><tr><td colspan="5" class="empty">Chưa có đơn hàng.</td></tr><% } %>
+          <% orders.forEach(o=>{ %>
+            <tr>
+              <td>#<%= o.id %></td>
+              <td><%= o.productName %></td>
+              <td><% if(o.shipping){ %><strong><%= o.shipping.recipientName %></strong><br><%= o.shipping.phone %><br><%= o.shipping.address %><% }else{ %>Đơn hàng số cũ<% } %></td>
+              <td><%= money(o.price) %></td>
+              <td>
+                <% if(o.shipping){ %>
+                  <form class="admin-order-form" method="post" action="/admin/don-hang/<%= o.id %>/cap-nhat">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <select name="status" aria-label="Trạng thái đơn hàng">
+                      <option value="pending" <%= o.status==="pending"?"selected":"" %>>Chờ xác nhận</option>
+                      <option value="processing" <%= o.status==="processing"?"selected":"" %>>Đang chuẩn bị</option>
+                      <option value="shipped" <%= o.status==="shipped"?"selected":"" %>>Đang vận chuyển</option>
+                      <option value="completed" <%= o.status==="completed"?"selected":"" %>>Đã giao</option>
+                      <option value="cancelled" <%= o.status==="cancelled"?"selected":"" %>>Hủy đơn &amp; hoàn ví</option>
+                    </select>
+                    <input name="trackingNumber" value="<%= o.trackingNumber || '' %>" maxlength="100" placeholder="Mã vận đơn (nếu có)">
+                    <button class="btn btn-small btn-red" type="submit">Cập nhật</button>
+                  </form>
+                <% }else{ %><%= o.status %><% } %>
+              </td>
+              <td><%= new Date(o.createdAt).toLocaleDateString("vi-VN") %></td>
+            </tr>
+          <% }) %>
+          <% if(!orders.length){ %><tr><td colspan="6" class="empty">Chưa có đơn hàng.</td></tr><% } %>
         </tbody>
       </table>
     </div>

@@ -5055,3 +5055,150 @@ html[data-theme="dark"] .account-copy-btn {
     grid-template-columns: minmax(75px, .65fr) minmax(0, 1.35fr);
   }
 }
+
+.store-products {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.store-product-card {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  padding: 0;
+}
+
+.store-product-image {
+  height: 205px;
+  min-height: 205px;
+  margin: 0;
+  border-radius: 0;
+}
+
+.store-product-image .store-product-category,
+.store-product-image .store-stock-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  padding: 6px 9px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.store-product-image .store-product-category {
+  left: 12px;
+  top: 12px;
+  background: var(--store-panel);
+  color: var(--store-text);
+}
+
+.store-product-image .store-stock-badge {
+  right: 12px;
+  left: auto;
+  top: 12px;
+  background: rgba(15, 17, 20, .84);
+  color: #fff;
+}
+
+.store-product-info {
+  flex: 1;
+  padding: 15px;
+}
+
+.store-product-info h3 {
+  margin: 0 0 7px;
+  font-size: 14px;
+}
+
+.store-product-stock {
+  margin: 0;
+}
+
+.store-product-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.store-product-footer > strong {
+  color: var(--red);
+  font-size: 14px;
+}
+
+.store-product-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--store-text);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.store-product-arrow:hover,
+.store-product-info h3 a:hover {
+  color: var(--red);
+}
+
+.physical-order-form {
+  display: grid;
+  gap: 13px;
+  margin-top: 18px;
+}
+
+.physical-order-form label {
+  color: var(--store-text);
+}
+
+.physical-order-form input,
+.physical-order-form textarea {
+  width: 100%;
+  padding: 12px 13px;
+  border: 1px solid var(--store-border);
+  border-radius: 7px;
+  background: var(--store-panel);
+  color: var(--store-text);
+  font: inherit;
+}
+
+.account-delivery-status {
+  display: grid;
+  gap: 5px;
+  max-width: 430px;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+
+.account-delivery-status strong {
+  color: var(--emerald);
+}
+
+.admin-order-form {
+  display: grid;
+  min-width: 190px;
+  gap: 6px;
+}
+
+.admin-order-form input,
+.admin-order-form select {
+  min-width: 170px;
+  padding: 8px;
+}
+
+@media (max-width: 900px) {
+  .store-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .store-products {
+    grid-template-columns: 1fr;
+  }
+
+  .store-product-image {
+    height: 220px;
+    min-height: 220px;
+  }
+}

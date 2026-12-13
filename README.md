@@ -1,4 +1,4 @@
-# GTN GAMING SHOP
+# GTN KEYBOARD SHOP
 
 ## Chạy local
 1. Cài Node.js LTS và mở thư mục `gamehub-shop` trong VS Code.
@@ -49,13 +49,12 @@ Không chia sẻ mật khẩu SSH, khóa riêng, `.env` hoặc thông tin mercha
 
 Thẻ cào vẫn bị khóa. Chỉ mở sau khi có tài khoản tại nhà cung cấp thẻ cào chính thức và tài liệu API/đối soát được xác minh; không thu thập serial/PIN trực tiếp trên website.
 
-## Kho hàng và giao tự động
-- Thêm sản phẩm trong trang quản trị và nhập từng tài khoản theo dòng `tên đăng nhập|mật khẩu`.
-- Nếu tạo sản phẩm trùng tên và danh mục (không phân biệt hoa thường, dấu tiếng Việt hoặc khoảng trắng thừa), tài khoản mới được cộng vào kho hiện có; tài khoản và thông tin sản phẩm cũ được giữ nguyên. Dùng biểu mẫu chỉnh sửa sản phẩm để thay đổi giá, ảnh hoặc mô tả.
-- Nhập đúng tên danh mục dịch vụ (`Giftcard`, `Nạp Game` hoặc `Cày Thuê`) cho sản phẩm để chúng xuất hiện trong cửa hàng. Khách xem từng danh mục tại `/gift-card`, `/topup` và `/boosting`. Các danh mục Free Fire, Liên Quân và Roblox cũ vẫn được giữ trong dữ liệu quản trị nhưng không còn hiển thị trên cửa hàng.
-- Tạo khóa mã hóa 32 byte bằng lệnh `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` rồi đặt vào `DELIVERY_ENCRYPTION_KEY`.
-- Thông tin nhập kho được mã hóa AES-256-GCM trong dữ liệu và chỉ hiển thị cho người mua sau khi thanh toán bằng ví thành công. Không dùng chung mật khẩu, sao lưu `.env` an toàn và chỉ bán tài khoản có quyền phân phối.
-- Sản phẩm cũ không có thông tin giao hàng được coi là hết hàng; chúng không tự bán bằng số lượng mẫu cũ. Xóa hoặc sửa dữ liệu cũ sau khi đã sao lưu.
+## Sản phẩm bàn phím, keycap và giao hàng
+- Danh mục cửa hàng gồm `Bàn phím`, `Keycap` và `Phụ kiện`, lần lượt tại `/ban-phim`, `/keycap` và `/phu-kien`. Lần chạy đầu tiên sẽ thêm các mẫu tham khảo với tồn kho bằng 0; shop cần xác minh giá, ảnh và số lượng thực tế trong `/admin` trước khi mở bán.
+- Trong quản trị, thêm sản phẩm cùng giá, ảnh HTTPS công khai và số lượng tồn kho thực tế. Sản phẩm trùng tên trong cùng danh mục sẽ được cộng số lượng vào kho hiện tại.
+- Khách đăng nhập, nhập tên người nhận, số điện thoại và địa chỉ giao hàng, sau đó thanh toán bằng số dư ví. Đơn hàng trừ tồn kho và chờ shop cập nhật trạng thái/mã vận đơn trong mục Đơn hàng tại `/admin`.
+- Khách theo dõi trạng thái và thông tin vận chuyển trong trang tài khoản. Shop có thể hủy đơn đang chờ/đang chuẩn bị; tồn kho và tiền sẽ được hoàn lại vào ví. Nạp ví VNPay/SePay vẫn yêu cầu cấu hình merchant/webhook HTTPS như các mục phía trên.
+- Dữ liệu sản phẩm số cũ được giữ nguyên để tra cứu nhưng không hiển thị trong danh mục mới. Các trang key Steam cũ không còn được liên kết từ cửa hàng.
 
 ## Trợ lý AI và giao diện
 - Thêm `OPENAI_API_KEY` vào `.env`; có thể đổi model bằng `OPENAI_MODEL`. Khóa chỉ được đọc ở máy chủ.

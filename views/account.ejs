@@ -111,14 +111,14 @@
     <div class="account-section-heading">
       <div>
         <span class="account-section-kicker">GIAO DỊCH CỦA BẠN</span>
-        <h2>Tài khoản đã mua</h2>
+        <h2>Đơn hàng của bạn</h2>
       </div>
       <span class="account-count"><%= orders.length %> đơn</span>
     </div>
     <% if (!orders || orders.length === 0) { %>
       <div class="account-empty-state">
         <span aria-hidden="true">▤</span>
-        <p>Bạn chưa mua tài khoản nào.</p>
+        <p>Bạn chưa có đơn hàng nào.</p>
         <a href="/">Xem cửa hàng ngay <span aria-hidden="true">→</span></a>
       </div>
     <% } else { %>
@@ -128,7 +128,7 @@
             <tr>
               <th>Mã đơn</th>
               <th>Sản phẩm</th>
-              <th>Key / tài khoản đã mua</th>
+              <th>Giao hàng / trạng thái</th>
               <th>Giá mua</th>
               <th>Thời gian</th>
             </tr>
@@ -146,11 +146,22 @@
               <tr>
                 <td data-label="Mã đơn"><code class="account-order-id">#<%= o.id %></code></td>
                 <td data-label="Sản phẩm"><strong><%= o.productName %></strong></td>
-                <td data-label="Key / tài khoản">
-                  <div class="account-delivery">
-                    <code id="acc-<%= idx %>"><%= deliveryText %></code>
-                    <button type="button" class="account-copy-btn" onclick="copyAcc('acc-<%= idx %>', this)">Sao chép</button>
-                  </div>
+                <td data-label="Giao hàng / trạng thái">
+                  <% if(o.shipping){ %>
+                    <div class="account-delivery-status">
+                      <strong><%= o.status === "completed" ? "Đã giao" : o.status === "cancelled" ? "Đã hủy · đã hoàn tiền vào ví" : o.status === "shipped" ? "Đang vận chuyển" : o.status === "processing" ? "Đang chuẩn bị" : "Chờ shop xác nhận" %></strong>
+                      <span>Người nhận: <%= o.shipping.recipientName %> · <%= o.shipping.phone %></span>
+                      <span>Địa chỉ: <%= o.shipping.address %></span>
+                      <% if(o.trackingNumber){ %><span>Mã vận đơn: <%= o.trackingNumber %></span><% } %>
+                    </div>
+                  <% }else if(o.delivery){ %>
+                    <div class="account-delivery">
+                      <code id="acc-<%= idx %>"><%= deliveryText %></code>
+                      <button type="button" class="account-copy-btn" onclick="copyAcc('acc-<%= idx %>', this)">Sao chép</button>
+                    </div>
+                  <% }else{ %>
+                    <span><%= o.status %></span>
+                  <% } %>
                 </td>
                 <td data-label="Giá mua"><strong class="account-price"><%= money(o.price) %></strong></td>
                 <td data-label="Thời gian"><%= new Date(o.createdAt).toLocaleString("vi-VN") %></td>

@@ -2,13 +2,13 @@
 <main class="wrap auth-wrap">
   <section class="auth-card">
     <div class="auth-side">
-      <span class="eyebrow">GTN GAMING SHOP</span>
+      <span class="eyebrow">GTN KEYBOARD SHOP</span>
       <h1><%= mode==="login"?"ĐĂNG NHẬP":"TẠO TÀI KHOẢN" %><br><em>ĐỂ MUA SẮM.</em></h1>
-      <p><%= mode==="login"?"Đăng nhập để tìm và mua tài khoản game giá rẻ.":"Tạo tài khoản để tìm kiếm và mua tài khoản game giá rẻ." %></p>
+      <p><%= mode==="login"?"Đăng nhập để chọn bàn phím, keycap và theo dõi đơn hàng.":"Tạo tài khoản để đặt hàng và theo dõi giao hàng." %></p>
     </div>
     <form class="auth-form" method="post" action="<%= mode==='login'?'/dang-nhap':'/dang-ky' %>" autocomplete="on">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <span class="eyebrow red">GTN ACCOUNT</span>
+      <span class="eyebrow red">TÀI KHOẢN MUA HÀNG</span>
       <h2><%= mode==="login"?"Đăng nhập":"Tạo tài khoản" %></h2>
       <% if(mode==="register"){ %>
         <label for="auth-name">Họ và tên

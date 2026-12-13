@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><%= typeof title!=="undefined"?title+" | GTN GAMING SHOP":"GTN GAMING SHOP" %></title>
+  <title><%= typeof title!=="undefined"?title+" | GTN KEYBOARD SHOP":"GTN KEYBOARD SHOP" %></title>
   <script>
     try {
       const savedTheme = localStorage.getItem("gamehub-theme");
@@ -26,8 +26,8 @@
 </div>
 <header class="top">
   <div class="wrap nav">
-    <a class="brand" href="/" aria-label="GTN Gaming Shop - Trang chủ">
-      <span class="brand-copy"><strong>GTN</strong><small>GAMING SHOP</small></span>
+    <a class="brand" href="/" aria-label="GTN Keyboard Shop - Trang chủ">
+      <span class="brand-copy"><strong>GTN</strong><small>KEYBOARD &amp; KEYCAP</small></span>
     </a>
     <% if(typeof storePage!=="undefined"&&storePage){ %>
     <a class="store-search-shortcut" href="#catalog-search-input" aria-label="Tìm sản phẩm">
@@ -57,11 +57,10 @@
             <a href="/">Cửa hàng</a>
           <% }else{ %>
             <a href="/">Cửa hàng</a>
-            <a href="/gift-card">Giftcard</a>
-            <a href="/topup">Nạp Game</a>
-            <a href="/boosting">Cày Thuê</a>
-            <a href="/bang-xep-hang">Xếp hạng</a>
-            <% if(!user){ %><a href="/nap-tien">Nạp tiền</a><a href="/dang-ky">Tạo tài khoản</a><% } %>
+            <a href="/ban-phim">Bàn phím</a>
+            <a href="/keycap">Keycap</a>
+            <a href="/phu-kien">Phụ kiện</a>
+            <% if(!user){ %><a href="/dang-ky">Tạo tài khoản</a><% } %>
           <% } %>
         </nav>
         <% if(user&&user.role==="admin"){ %>
